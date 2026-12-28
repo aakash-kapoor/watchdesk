@@ -58,8 +58,19 @@ export class Landing {
     setTimeout(() => this.copiedShortcut.set(false), 2000);
   }
 
-  searchTopic(topic: string) {
+  async searchTopic(topic: string) {
+    if (!this.auth.isLoggedIn()) {
+      await this.auth.loginAnonymously({ navigate: false });
+    }
     this.router.navigate(['/search'], { queryParams: { q: topic } });
+  }
+
+  async openProtectedRoute(path: string, event?: Event) {
+    if (!this.auth.isLoggedIn()) {
+      event?.preventDefault();
+      await this.auth.loginAnonymously({ navigate: false });
+      this.router.navigate([path]);
+    }
   }
 
   toggleFaq(index: number) {
@@ -89,7 +100,7 @@ export class Landing {
     try {
       // Ensure user session exists (guest if not logged in)
       if (!this.auth.isLoggedIn()) {
-        await this.auth.loginAnonymously();
+        await this.auth.loginAnonymously({ navigate: false });
       }
 
       if (ids.playlistId) {
@@ -109,7 +120,6 @@ export class Landing {
     this.isSubmitting.set(true);
     try {
       await this.auth.loginAnonymously();
-      this.router.navigate(['/dashboard']);
     } catch (e) {
       console.error('Guest login failed:', e);
     } finally {
@@ -125,21 +135,14 @@ export class Landing {
     }
   }
 
-  loadSampleCourse(videoId: string, playlistId?: string) {
+  async loadSampleCourse(videoId: string, playlistId?: string) {
     if (!this.auth.isLoggedIn()) {
-      this.auth.loginAnonymously().then(() => {
-        if (playlistId) {
-          this.router.navigate(['/player'], { queryParams: { list: playlistId, v: videoId } });
-        } else {
-          this.router.navigate(['/player'], { queryParams: { v: videoId } });
-        }
-      });
+      await this.auth.loginAnonymously({ navigate: false });
+    }
+    if (playlistId) {
+      this.router.navigate(['/player'], { queryParams: { list: playlistId, v: videoId } });
     } else {
-      if (playlistId) {
-        this.router.navigate(['/player'], { queryParams: { list: playlistId, v: videoId } });
-      } else {
-        this.router.navigate(['/player'], { queryParams: { v: videoId } });
-      }
+      this.router.navigate(['/player'], { queryParams: { v: videoId } });
     }
   }
 }

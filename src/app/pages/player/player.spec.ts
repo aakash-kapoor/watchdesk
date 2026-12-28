@@ -147,4 +147,13 @@ describe('Player', () => {
     expect(component.formatTime(65)).toBe('1:05');
     expect(component.formatTime(3661)).toBe('1:01:01');
   });
+
+  it('should toggle and expand right sidebar when selecting a tool', () => {
+    component.toggleRightSidebar();
+    expect(component.isRightSidebarCollapsed()).toBe(true);
+
+    component.selectRightTool('transcript');
+    expect(component.isRightSidebarCollapsed()).toBe(false);
+    expect(component.rightToolTab()).toBe('transcript');
+  });
 });

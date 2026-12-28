@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   OnInit,
   OnDestroy,
   AfterViewInit,
@@ -12,6 +13,7 @@ import {
   ViewChild,
   HostListener
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -42,10 +44,11 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   readonly auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   // Signals
   readonly isSingleVideoMode = signal<boolean>(false);
-  readonly currentVideoId = signal<string>('F9-yqoS7b8w');
+  readonly currentVideoId = signal<string>('2w-bZacYy1k');
   readonly currentPlaylistId = signal<string>('');
   readonly courseId = signal<string>('cs50x-2024');
   readonly courseTitle = signal<string>('CS50x — Introduction to Computer Science');
@@ -94,6 +97,9 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   newTaskText = '';
 
   private isPlayerReady = false;
+  private isViewReady = false;
+  private hasStartedPlayerInit = false;
+  private pendingInitialVideoId: string | null = null;
   private lastSavedResumeTime = 0;
   private lastLoadedVideoId = '';
 
@@ -165,7 +171,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.route.queryParams.subscribe(async (params) => {
+    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(async (params) => {
       const v = params['v'];
       const list = params['list'];
 
@@ -181,8 +187,8 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         this.courseTitle.set('Single Video Session');
         this.lessons.set([]);
       } else {
-        // Check for previously saved active session
-        const lastSession = localStorage.getItem('watchdesk_last_session');
+        // Check for previously saved active session for the current user
+        const lastSession = localStorage.getItem(this.getLastSessionStorageKey());
         if (lastSession) {
           try {
             const parsed = JSON.parse(lastSession);
@@ -210,7 +216,12 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    this.initIframePlayer();
+    this.isViewReady = true;
+    if (this.pendingInitialVideoId && !this.hasStartedPlayerInit) {
+      const vid = this.pendingInitialVideoId;
+      this.pendingInitialVideoId = null;
+      this.initIframePlayer(vid);
+    }
   }
 
   ngOnDestroy() {
@@ -220,8 +231,8 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     this.player.destroy();
   }
 
-  private async initIframePlayer() {
-    const videoId = this.currentVideoId();
+  private async initIframePlayer(videoId: string) {
+    this.hasStartedPlayerInit = true;
     const startSeconds = this.getSavedResumeTime(videoId);
     this.resumedFromSeconds.set(startSeconds);
     this.lastSavedResumeTime = startSeconds;
@@ -288,7 +299,6 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         this.lessons.set([]);
       }
     }
-    this.saveCurrentSession();
   }
 
   private async loadVideo(videoId: string) {
@@ -298,6 +308,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
     this.lastLoadedVideoId = videoId;
     this.currentVideoId.set(videoId);
+    this.currentVideoDescription.set('');
     this.editingNoteId.set(null);
     this.transcriptLines.set(this.ytApi.getTranscript(videoId));
     this.firestore.getNotes(videoId);
@@ -307,11 +318,23 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     this.resumedFromSeconds.set(startSeconds);
     this.lastSavedResumeTime = startSeconds;
 
+    if (!this.hasStartedPlayerInit) {
+      if (this.isViewReady) {
+        this.initIframePlayer(videoId);
+      } else {
+        this.pendingInitialVideoId = videoId;
+      }
+    } else if (this.isPlayerReady) {
+      this.player.loadVideo(videoId, true, startSeconds);
+    }
+
     // Find in existing lessons or fetch fresh video details
     const match = this.lessons().find((l) => l.videoId === videoId);
     if (match) {
       this.activeLessonId.set(match.id);
       this.currentVideoTitle.set(match.title);
+    } else {
+      this.currentVideoTitle.set('Loading video...');
     }
 
     try {
@@ -325,11 +348,6 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       }
     } catch (e) {
       console.warn('Could not fetch video details:', e);
-    }
-
-    // Cue or load in player if already initialized
-    if (this.isPlayerReady) {
-      this.player.loadVideo(videoId, true, startSeconds);
     }
 
     this.saveCurrentSession();
@@ -370,6 +388,10 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     } else if (time >= 5) {
       this.saveResumeTime(vid, time);
     }
+  }
+
+  private getLastSessionStorageKey(): string {
+    return `watchdesk_last_session_${this.auth.currentUser()?.uid || 'guest'}`;
   }
 
   private getResumeStorageKey(): string {
@@ -437,7 +459,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   private saveCurrentSession() {
     localStorage.setItem(
-      'watchdesk_last_session',
+      this.getLastSessionStorageKey(),
       JSON.stringify({
         list: this.currentPlaylistId() || undefined,
         v: this.currentVideoId(),
@@ -639,6 +661,11 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   toggleRightSidebar() {
     this.isRightSidebarCollapsed.update((v) => !v);
+  }
+
+  selectRightTool(tab: 'notes' | 'transcript' | 'tasks') {
+    this.rightToolTab.set(tab);
+    this.isRightSidebarCollapsed.set(false);
   }
 
   onSearchSubmit() {

@@ -59,23 +59,17 @@
       <div class="flex items-center justify-center gap-2 mt-4 text-xs">
         <button
           (click)="filterType.set('all')"
-          [class.bg-white-15]="filterType() === 'all'"
-          [class.text-white]="filterType() === 'all'"
-          class="px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors">
+          [class]="filterType() === 'all' ? 'px-3 py-1 rounded-full bg-white/15 border border-white/15 text-white font-medium transition-colors' : 'px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors'">
           All
         </button>
         <button
           (click)="filterType.set('playlist')"
-          [class.bg-white-15]="filterType() === 'playlist'"
-          [class.text-white]="filterType() === 'playlist'"
-          class="px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors flex items-center gap-1.5">
+          [class]="filterType() === 'playlist' ? 'px-3 py-1 rounded-full bg-white/15 border border-white/15 text-white font-medium transition-colors flex items-center gap-1.5' : 'px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors flex items-center gap-1.5'">
           <i class="ti ti-list text-xs"></i> Playlists
         </button>
         <button
           (click)="filterType.set('video')"
-          [class.bg-white-15]="filterType() === 'video'"
-          [class.text-white]="filterType() === 'video'"
-          class="px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors flex items-center gap-1.5">
+          [class]="filterType() === 'video' ? 'px-3 py-1 rounded-full bg-white/15 border border-white/15 text-white font-medium transition-colors flex items-center gap-1.5' : 'px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors flex items-center gap-1.5'">
           <i class="ti ti-video text-xs"></i> Videos
         </button>
       </div>

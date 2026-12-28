@@ -169,7 +169,7 @@ export class Search implements OnInit {
       playlistId: item.type === 'playlist' ? item.id : '',
       lessons,
       createdBy: this.auth.currentUser()?.uid || 'guest',
-      isCommunity: true,
+      isCommunity: false,
       createdAt: Date.now(),
     };
 

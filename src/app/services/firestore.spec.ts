@@ -11,6 +11,7 @@ describe('FirestoreService', () => {
   let getDocsMock: ReturnType<typeof vi.fn>;
   let setDocMock: ReturnType<typeof vi.fn>;
   let deleteDocMock: ReturnType<typeof vi.fn>;
+  let onSnapshotMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.clear();
@@ -18,6 +19,7 @@ describe('FirestoreService', () => {
     getDocsMock = vi.fn().mockResolvedValue({ empty: true, forEach: vi.fn() });
     setDocMock = vi.fn().mockResolvedValue(undefined);
     deleteDocMock = vi.fn().mockResolvedValue(undefined);
+    onSnapshotMock = vi.fn(() => () => {});
 
     currentUserSignal = signal<{ uid: string; isAnonymous: boolean } | null>(null);
     TestBed.configureTestingModule({
@@ -36,7 +38,7 @@ describe('FirestoreService', () => {
             getDoc: getDocMock,
             getDocs: getDocsMock,
             deleteDoc: deleteDocMock,
-            onSnapshot: vi.fn(() => () => {}),
+            onSnapshot: onSnapshotMock,
             query: vi.fn(() => ({})),
             where: vi.fn(() => ({})),
           },
@@ -136,7 +138,33 @@ describe('FirestoreService', () => {
 
     expect(service.communityCourses().some((c) => c.id === 'course_custom_1')).toBe(false);
     expect(service.progressMap()['course_custom_1']).toBeUndefined();
+    expect(deleteDocMock).toHaveBeenCalledWith({ path: 'users/user-1/courses/course_custom_1' });
     expect(deleteDocMock).toHaveBeenCalledWith({ path: 'courses/course_custom_1' });
+  });
+
+  it('should isolate saved courses when logging out and switching to guest', async () => {
+    currentUserSignal.set({ uid: 'google-user-1', isAnonymous: false });
+    TestBed.flushEffects();
+
+    await service.saveCommunityCourse({
+      id: 'course_private_1',
+      title: 'Private Google Course',
+      description: 'Only for Google user',
+      thumbnailUrl: '',
+      lessons: [],
+      createdBy: 'google-user-1',
+      isCommunity: false,
+      createdAt: Date.now(),
+    });
+    expect(service.communityCourses().some((c) => c.id === 'course_private_1')).toBe(true);
+
+    // Log out and log in as guest
+    currentUserSignal.set(null);
+    TestBed.flushEffects();
+    currentUserSignal.set({ uid: 'guest_abc123', isAnonymous: true });
+    TestBed.flushEffects();
+
+    expect(service.communityCourses().some((c) => c.id === 'course_private_1')).toBe(false);
   });
 
   it('should update an existing note in place when editing', async () => {
@@ -148,5 +176,45 @@ describe('FirestoreService', () => {
       { id: 'n2', text: 'Second' },
       { id: 'n1', text: 'First edited' },
     ]);
+  });
+
+  it('should clear notes when server emits an empty snapshot for a video', () => {
+    currentUserSignal.set({ uid: 'user-1', isAnonymous: false });
+    TestBed.flushEffects();
+
+    let snapshotCb: ((snap: any) => void) | undefined;
+    onSnapshotMock.mockImplementation((_q, cb) => {
+      snapshotCb = cb;
+      return () => {};
+    });
+
+    service.getNotes('custom-vid');
+    snapshotCb?.({
+      empty: false,
+      metadata: { fromCache: false },
+      forEach: (cb: (d: { data: () => unknown }) => void) =>
+        cb({ data: () => ({ id: 'n1', videoId: 'custom-vid', courseId: 'c1', uid: 'user-1', text: 'Hi', timestamp: 5, createdAt: 1 }) }),
+    });
+    expect(service.notes()).toHaveLength(1);
+
+    snapshotCb?.({ empty: true, metadata: { fromCache: false }, forEach: vi.fn() });
+    expect(service.notes()).toEqual([]);
+  });
+
+  it('should clear notes when switching to a video without cached notes', async () => {
+    await service.saveNote({ id: 'n1', videoId: 'vid-a', courseId: 'c1', text: 'Note A', timestamp: 10 });
+    expect(service.notes()).toHaveLength(1);
+
+    service.getNotes('vid-b');
+    expect(service.notes()).toEqual([]);
+  });
+
+  it('should not leak legacy unscoped tasks across users', () => {
+    localStorage.setItem('watchdesk_tasks_vid-x', JSON.stringify([{ id: '1', text: 'Old', completed: false }]));
+    currentUserSignal.set({ uid: 'user-2', isAnonymous: false });
+    TestBed.flushEffects();
+
+    service.getTasks('vid-x');
+    expect(service.tasks()).toEqual([]);
   });
 });

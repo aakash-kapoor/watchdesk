@@ -79,13 +79,23 @@ export class AuthService {
     return user.email ? user.email.slice(0, 2).toUpperCase() : 'WD';
   }
 
-  async loginWithGoogle() {
+  private navigateAfterLogin(redirectUrl?: string) {
+    const queryReturnUrl = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
+    const target = redirectUrl || queryReturnUrl || '/dashboard';
+    const safeTarget = typeof target === 'string' && target.startsWith('/') ? target : '/dashboard';
+    this.router.navigateByUrl(safeTarget);
+  }
+
+  async loginWithGoogle(options: { navigate?: boolean; returnUrl?: string } = {}) {
+    const { navigate = true, returnUrl } = options;
     try {
       const result = await this.fbAuth.signInWithPopup(this.auth, this.provider);
       localStorage.removeItem('watchdesk_guest_user');
       this.currentUser.set(result.user);
       this.isLoggedIn.set(true);
-      this.router.navigate(['/dashboard']);
+      if (navigate) {
+        this.navigateAfterLogin(returnUrl);
+      }
       return result.user;
     } catch (error) {
       console.error('Login error:', error);
@@ -93,13 +103,16 @@ export class AuthService {
     }
   }
 
-  async loginAnonymously() {
+  async loginAnonymously(options: { navigate?: boolean; returnUrl?: string } = {}) {
+    const { navigate = true, returnUrl } = options;
     try {
       const result = await this.fbAuth.signInAnonymously(this.auth);
       localStorage.removeItem('watchdesk_guest_user');
       this.currentUser.set(result.user);
       this.isLoggedIn.set(true);
-      this.router.navigate(['/dashboard']);
+      if (navigate) {
+        this.navigateAfterLogin(returnUrl);
+      }
       return result.user;
     } catch (error) {
       console.warn('Firebase anonymous login failed or not enabled. Using local guest mode fallback:', error);
@@ -114,7 +127,9 @@ export class AuthService {
       this.currentUser.set(guestUser);
       this.isLoggedIn.set(true);
       this.isLoading.set(false);
-      this.router.navigate(['/dashboard']);
+      if (navigate) {
+        this.navigateAfterLogin(returnUrl);
+      }
       return guestUser;
     }
   }
@@ -122,6 +137,7 @@ export class AuthService {
   async logout() {
     try {
       localStorage.removeItem('watchdesk_guest_user');
+      localStorage.removeItem('watchdesk_last_session');
       await this.fbAuth.signOut(this.auth);
     } catch (error) {
       console.warn('SignOut warning:', error);

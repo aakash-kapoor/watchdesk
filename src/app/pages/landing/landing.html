@@ -20,11 +20,11 @@
 
       <!-- Navigation Links -->
       <nav class="hidden md:flex items-center gap-1 text-xs">
-        <a routerLink="/search" class="px-3 py-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
+        <a routerLink="/search" (click)="openProtectedRoute('/search', $event)" class="px-3 py-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
           <i class="ti ti-search text-xs"></i>
           <span>Explore</span>
         </a>
-        <a routerLink="/library" class="px-3 py-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
+        <a routerLink="/library" (click)="openProtectedRoute('/library', $event)" class="px-3 py-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
           <i class="ti ti-books text-xs"></i>
           <span>Library</span>
         </a>
@@ -125,7 +125,7 @@
     <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-[#9cb1ab] mb-16">
       <span>Instant interactive demos:</span>
       <button
-        (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+        (click)="loadSampleCourse('2w-bZacYy1k', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
         class="text-[#1D9E75] hover:text-[#34d399] font-medium flex items-center gap-1.5 underline-offset-4 hover:underline">
         <i class="ti ti-player-play text-xs"></i> CS50x Memory Lecture
       </button>
@@ -215,7 +215,7 @@
               class="w-full h-full object-cover opacity-50 group-hover:opacity-70 transition-opacity"
             />
             <div
-              (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+              (click)="loadSampleCourse('2w-bZacYy1k', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
               class="absolute w-12 h-12 rounded-full bg-[#1D9E75] hover:bg-[#0F6E56] text-white flex items-center justify-center shadow-xl cursor-pointer transform group-hover:scale-110 transition-transform">
               <i class="ti ti-player-play text-xl ml-0.5"></i>
             </div>
@@ -317,7 +317,7 @@
           </div>
           <div class="pt-3 border-t border-white/8">
             <button
-              (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+              (click)="loadSampleCourse('2w-bZacYy1k', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
               class="w-full py-2 text-[11px] bg-[#1D9E75] hover:bg-[#0F6E56] text-white rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm">
               <i class="ti ti-player-play text-xs"></i>
               <span>Launch Live Workspace</span>
@@ -465,13 +465,14 @@
       </p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
         <button
-          (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+          (click)="loadSampleCourse('2w-bZacYy1k', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
           class="w-full sm:w-auto bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold px-6 py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg">
           <i class="ti ti-player-play text-sm"></i>
           <span>Launch CS50x Lecture Demo</span>
         </button>
         <a
           routerLink="/search"
+          (click)="openProtectedRoute('/search', $event)"
           class="w-full sm:w-auto bg-white/5 hover:bg-white/10 text-white text-xs font-medium px-5 py-3 rounded-xl border border-white/10 transition-colors flex items-center justify-center gap-2">
           <i class="ti ti-search text-sm"></i>
           <span>Explore All Topics</span>
@@ -491,10 +492,10 @@
       </div>
 
       <div class="flex items-center gap-6 text-white/60">
-        <a routerLink="/search" class="hover:text-white transition-colors">Explore</a>
-        <a routerLink="/library" class="hover:text-white transition-colors">Library</a>
-        <a routerLink="/dashboard" class="hover:text-white transition-colors">Dashboard</a>
-        <a href="https://github.com" target="_blank" rel="noopener" class="hover:text-white transition-colors flex items-center gap-1">
+        <a routerLink="/search" (click)="openProtectedRoute('/search', $event)" class="hover:text-white transition-colors">Explore</a>
+        <a routerLink="/library" (click)="openProtectedRoute('/library', $event)" class="hover:text-white transition-colors">Library</a>
+        <a routerLink="/dashboard" (click)="openProtectedRoute('/dashboard', $event)" class="hover:text-white transition-colors">Dashboard</a>
+        <a href="https://github.com/aakash-kapoor/watchdesk" target="_blank" rel="noopener" class="hover:text-white transition-colors flex items-center gap-1">
           <i class="ti ti-brand-github text-sm"></i>
           <span>GitHub</span>
         </a>

@@ -40,23 +40,17 @@
         <div class="flex items-center bg-[#0c1513] border border-white/8 rounded-lg p-1 text-xs">
           <button
             (click)="activeFilter.set('all')"
-            [class.bg-white-10]="activeFilter() === 'all'"
-            [class.text-white]="activeFilter() === 'all'"
-            class="px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors">
+            [class]="activeFilter() === 'all' ? 'px-3 py-1 rounded bg-white/10 text-white font-medium transition-colors' : 'px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors'">
             All ({{ allCourses().length }})
           </button>
           <button
             (click)="activeFilter.set('in-progress')"
-            [class.bg-white-10]="activeFilter() === 'in-progress'"
-            [class.text-white]="activeFilter() === 'in-progress'"
-            class="px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors">
+            [class]="activeFilter() === 'in-progress' ? 'px-3 py-1 rounded bg-white/10 text-white font-medium transition-colors' : 'px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors'">
             In Progress
           </button>
           <button
             (click)="activeFilter.set('completed')"
-            [class.bg-white-10]="activeFilter() === 'completed'"
-            [class.text-white]="activeFilter() === 'completed'"
-            class="px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors">
+            [class]="activeFilter() === 'completed' ? 'px-3 py-1 rounded bg-white/10 text-white font-medium transition-colors' : 'px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors'">
             Completed
           </button>
         </div>

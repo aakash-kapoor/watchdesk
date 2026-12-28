@@ -113,43 +113,58 @@ export class YoutubeApi {
   async getPlaylistItems(playlistId: string): Promise<Lesson[]> {
     if (this.proxyUrl) {
       try {
-        const res = await fetch(`${this.proxyUrl}/playlistItems?part=snippet&playlistId=${playlistId}&maxResults=50`);
-        if (res.ok) {
+        const allItems: any[] = [];
+        let pageToken = '';
+        const maxPages = 5; // Up to 250 lessons per playlist
+
+        for (let page = 0; page < maxPages; page++) {
+          const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '';
+          const res = await fetch(
+            `${this.proxyUrl}/playlistItems?part=snippet&playlistId=${playlistId}&maxResults=50${tokenParam}`
+          );
+          if (!res.ok) break;
           const data = await res.json();
           if (data.items && data.items.length > 0) {
-            // Collect video IDs to batch-fetch real durations
-            const videoIds = data.items
-              .map((item: any) => item.snippet?.resourceId?.videoId)
-              .filter(Boolean);
-
-            const durationMap = new Map<string, string>();
-            if (videoIds.length > 0) {
-              try {
-                // YouTube API supports up to 50 IDs in a comma-separated request
-                const durRes = await fetch(`${this.proxyUrl}/videos?part=contentDetails&id=${videoIds.slice(0, 50).join(',')}`);
-                if (durRes.ok) {
-                  const durData = await durRes.json();
-                  for (const vItem of durData.items || []) {
-                    durationMap.set(vItem.id, this.formatIsoDuration(vItem.contentDetails?.duration || 'PT0S'));
-                  }
-                }
-              } catch (e) {
-                console.warn('Batch duration fetch failed:', e);
-              }
-            }
-
-            return data.items.map((item: any, index: number) => {
-              const vId = item.snippet?.resourceId?.videoId || '';
-              return {
-                id: item.id || `lesson-${index}`,
-                videoId: vId,
-                title: item.snippet?.title || `Lesson ${index + 1}`,
-                duration: durationMap.get(vId) || 'Video',
-                order: index,
-                completed: false,
-              };
-            });
+            allItems.push(...data.items);
           }
+          pageToken = data.nextPageToken || '';
+          if (!pageToken) break;
+        }
+
+        if (allItems.length > 0) {
+          const videoIds = allItems
+            .map((item: any) => item.snippet?.resourceId?.videoId)
+            .filter(Boolean);
+
+          const durationMap = new Map<string, string>();
+          for (let i = 0; i < videoIds.length; i += 50) {
+            const chunk = videoIds.slice(i, i + 50);
+            try {
+              const durRes = await fetch(
+                `${this.proxyUrl}/videos?part=contentDetails&id=${chunk.join(',')}`
+              );
+              if (durRes.ok) {
+                const durData = await durRes.json();
+                for (const vItem of durData.items || []) {
+                  durationMap.set(vItem.id, this.formatIsoDuration(vItem.contentDetails?.duration || 'PT0S'));
+                }
+              }
+            } catch (e) {
+              console.warn('Batch duration fetch failed:', e);
+            }
+          }
+
+          return allItems.map((item: any, index: number) => {
+            const vId = item.snippet?.resourceId?.videoId || '';
+            return {
+              id: item.id || `lesson-${index}`,
+              videoId: vId,
+              title: item.snippet?.title || `Lesson ${index + 1}`,
+              duration: durationMap.get(vId) || 'Video',
+              order: index,
+              completed: false,
+            };
+          });
         }
       } catch (err) {
         console.warn('Proxy playlist fetch failed:', err);

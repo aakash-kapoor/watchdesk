@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { AuthService } from '../../services/auth';
 import { Landing } from './landing';
@@ -8,8 +8,12 @@ import { Landing } from './landing';
 describe('Landing', () => {
   let component: Landing;
   let fixture: ComponentFixture<Landing>;
+  let router: Router;
+  let loginAnonymouslyMock: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    loginAnonymouslyMock = vi.fn().mockResolvedValue({ uid: 'guest_1' });
+
     await TestBed.configureTestingModule({
       imports: [Landing],
       providers: [
@@ -20,13 +24,14 @@ describe('Landing', () => {
             isLoggedIn: signal(false),
             isLoading: signal(false),
             currentUser: signal(null),
-            loginAnonymously: vi.fn(),
+            loginAnonymously: loginAnonymouslyMock,
             loginWithGoogle: vi.fn(),
           },
         },
       ],
     }).compileComponents();
 
+    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(Landing);
     component = fixture.componentInstance;
     await fixture.whenStable();
@@ -48,5 +53,14 @@ describe('Landing', () => {
       playlistId: 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4',
       videoId: '8hly31xKli0',
     });
+  });
+
+  it('should create guest session before navigating from topic chips', async () => {
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    await component.searchTopic('System Design');
+
+    expect(loginAnonymouslyMock).toHaveBeenCalledWith({ navigate: false });
+    expect(navSpy).toHaveBeenCalledWith(['/search'], { queryParams: { q: 'System Design' } });
   });
 });

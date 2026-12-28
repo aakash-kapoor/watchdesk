@@ -32,24 +32,18 @@
       @if (!isSingleVideoMode()) {
         <button
           (click)="mobileTab.set('lessons')"
-          [class.bg-white-10]="mobileTab() === 'lessons'"
-          [class.text-white]="mobileTab() === 'lessons'"
-          class="px-2 py-1 rounded text-[#9cb1ab]">
+          [class]="mobileTab() === 'lessons' ? 'px-2 py-1 rounded bg-white/10 text-white' : 'px-2 py-1 rounded text-[#9cb1ab]'">
           Lessons
         </button>
       }
       <button
         (click)="mobileTab.set('player')"
-        [class.bg-white-10]="mobileTab() === 'player'"
-        [class.text-white]="mobileTab() === 'player'"
-        class="px-2 py-1 rounded text-[#9cb1ab]">
+        [class]="mobileTab() === 'player' ? 'px-2 py-1 rounded bg-white/10 text-white' : 'px-2 py-1 rounded text-[#9cb1ab]'">
         Video
       </button>
       <button
         (click)="mobileTab.set('notes')"
-        [class.bg-white-10]="mobileTab() === 'notes'"
-        [class.text-white]="mobileTab() === 'notes'"
-        class="px-2 py-1 rounded text-[#9cb1ab]">
+        [class]="mobileTab() === 'notes' ? 'px-2 py-1 rounded bg-white/10 text-white' : 'px-2 py-1 rounded text-[#9cb1ab]'">
         Tools
       </button>
     </div>
@@ -57,15 +51,17 @@
     <!-- Right Actions & Learning Progress (Focus Room Style) -->
     <div class="flex items-center gap-3 flex-shrink-0">
       <!-- Course Progress Pill -->
-      <div class="hidden sm:flex items-center gap-2.5 bg-[#0c1513] border border-white/8 rounded-full px-3.5 py-1.5 text-xs text-[#9cb1ab]">
-        <span class="text-[11px] font-medium text-white/80">
-          {{ completedLessonsCount() }}/{{ lessons().length }} learning items
-        </span>
-        <div class="w-16 md:w-24 h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <div class="h-full bg-[#1D9E75] rounded-full transition-all duration-300" [style.width.%]="progressPercent()"></div>
+      @if (!isSingleVideoMode() && lessons().length > 0) {
+        <div class="hidden sm:flex items-center gap-2.5 bg-[#0c1513] border border-white/8 rounded-full px-3.5 py-1.5 text-xs text-[#9cb1ab]">
+          <span class="text-[11px] font-medium text-white/80">
+            {{ completedLessonsCount() }}/{{ lessons().length }} learning items
+          </span>
+          <div class="w-16 md:w-24 h-1.5 bg-white/10 rounded-full overflow-hidden">
+            <div class="h-full bg-[#1D9E75] rounded-full transition-all duration-300" [style.width.%]="progressPercent()"></div>
+          </div>
+          <span class="font-mono text-[10px] text-[#1D9E75] font-semibold">{{ progressPercent() }}%</span>
         </div>
-        <span class="font-mono text-[10px] text-[#1D9E75] font-semibold">{{ progressPercent() }}%</span>
-      </div>
+      }
 
       <button
         (click)="toggleBookmark()"
@@ -125,7 +121,7 @@
                 [class.text-[#1D9E75]]="!lesson.completed && activeLessonId() === lesson.id"
                 [class.ring-1]="activeLessonId() === lesson.id"
                 [class.ring-[#1D9E75]]="activeLessonId() === lesson.id"
-                [class.bg-white-5]="!lesson.completed && activeLessonId() !== lesson.id"
+                [class.bg-white/5]="!lesson.completed && activeLessonId() !== lesson.id"
                 [class.text-[#9cb1ab]]="!lesson.completed && activeLessonId() !== lesson.id"
                 class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 mt-0.5 transition-all"
                 [title]="lesson.completed ? 'Mark incomplete' : 'Mark complete'">
@@ -371,10 +367,12 @@
     <!-- RIGHT PANEL: Learning Tools with Focus Room Rail (360px Proportions) -->
     <aside
       [class.hidden]="mobileTab() !== 'notes'"
-      class="w-full sm:w-[350px] lg:w-[380px] flex-shrink-0 border-l border-white/8 bg-[#121e1a] flex flex-row sm:flex relative">
+      [class]="isRightSidebarCollapsed() ? 'w-full sm:w-[350px] lg:w-14 flex-shrink-0 border-l border-white/8 bg-[#121e1a] flex flex-row sm:flex relative transition-all' : 'w-full sm:w-[350px] lg:w-[380px] flex-shrink-0 border-l border-white/8 bg-[#121e1a] flex flex-row sm:flex relative transition-all'">
       
       <!-- Main Learning Tool Content -->
-      <div class="flex-1 flex flex-col min-w-0 h-full">
+      <div
+        [class.lg:hidden]="isRightSidebarCollapsed()"
+        class="flex-1 flex flex-col min-w-0 h-full">
         <!-- Tools Header -->
         <div class="p-4 border-b border-white/8 flex items-center justify-between">
           <div>
@@ -652,34 +650,34 @@
 
       <!-- Vertical Tool Switcher Rail (Focus Room Style) -->
       <div class="w-14 flex-shrink-0 border-l border-white/8 bg-[#0c1513] flex flex-col items-center py-4 gap-2">
+        @if (isRightSidebarCollapsed()) {
+          <button
+            (click)="toggleRightSidebar()"
+            class="hidden lg:flex w-10 h-10 rounded-lg items-center justify-center text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors mb-1"
+            title="Expand tools">
+            <i class="ti ti-layout-sidebar-right-expand text-base"></i>
+          </button>
+        }
+
         <button
-          (click)="rightToolTab.set('transcript')"
-          [class.text-[#1D9E75]]="rightToolTab() === 'transcript'"
-          [class.bg-white-10]="rightToolTab() === 'transcript'"
-          [class.text-[#9cb1ab]]="rightToolTab() !== 'transcript'"
-          class="w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-white/5 transition-colors group"
+          (click)="selectRightTool('transcript')"
+          [class]="rightToolTab() === 'transcript' && !isRightSidebarCollapsed() ? 'w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 bg-white/10 text-[#1D9E75] transition-colors group' : 'w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 text-[#9cb1ab] hover:bg-white/5 transition-colors group'"
           title="Transcript">
           <i class="ti ti-file-text text-base"></i>
           <span class="text-[9px] font-medium leading-none">Transcript</span>
         </button>
 
         <button
-          (click)="rightToolTab.set('notes')"
-          [class.text-[#1D9E75]]="rightToolTab() === 'notes'"
-          [class.bg-white-10]="rightToolTab() === 'notes'"
-          [class.text-[#9cb1ab]]="rightToolTab() !== 'notes'"
-          class="w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-white/5 transition-colors group"
+          (click)="selectRightTool('notes')"
+          [class]="rightToolTab() === 'notes' && !isRightSidebarCollapsed() ? 'w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 bg-white/10 text-[#1D9E75] transition-colors group' : 'w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 text-[#9cb1ab] hover:bg-white/5 transition-colors group'"
           title="Notes">
           <i class="ti ti-notes text-base"></i>
           <span class="text-[9px] font-medium leading-none">Notes</span>
         </button>
 
         <button
-          (click)="rightToolTab.set('tasks')"
-          [class.text-[#1D9E75]]="rightToolTab() === 'tasks'"
-          [class.bg-white-10]="rightToolTab() === 'tasks'"
-          [class.text-[#9cb1ab]]="rightToolTab() !== 'tasks'"
-          class="w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-white/5 transition-colors group"
+          (click)="selectRightTool('tasks')"
+          [class]="rightToolTab() === 'tasks' && !isRightSidebarCollapsed() ? 'w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 bg-white/10 text-[#1D9E75] transition-colors group' : 'w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 text-[#9cb1ab] hover:bg-white/5 transition-colors group'"
           title="To-do">
           <i class="ti ti-checkbox text-base"></i>
           <span class="text-[9px] font-medium leading-none">To-do</span>

@@ -183,6 +183,10 @@ export class YoutubePlayer {
       }
       this.player = null;
     }
+    this.currentTime.set(0);
+    this.duration.set(0);
+    this.playerState.set(-1);
+    this.currentVideoId.set('');
   }
 }
 

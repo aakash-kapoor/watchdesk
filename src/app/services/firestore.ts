@@ -60,7 +60,7 @@ export class FirestoreService {
   readonly progressMap = signal<Record<string, CourseProgress>>({});
 
   constructor(private auth: AuthService) {
-    this.initDefaultCommunityCourses();
+    this.communityCourses.set(this.getDefaultCourses());
     effect(() => {
       const user = this.auth.currentUser();
       untracked(() => this.loadUserState(user));
@@ -77,6 +77,36 @@ export class FirestoreService {
 
   private loadUserState(user: { uid: string } | null) {
     const uid = user?.uid || 'guest';
+
+    // Tear down active per-video listeners and clear previous user's notes/tasks
+    if (this.notesUnsubscribe) {
+      this.notesUnsubscribe();
+      this.notesUnsubscribe = null;
+    }
+    if (this.tasksUnsubscribe) {
+      this.tasksUnsubscribe();
+      this.tasksUnsubscribe = null;
+    }
+    this.notes.set([]);
+    this.tasks.set([]);
+
+    // Load cached user courses (isolated per uid) + built-in starter courses
+    const defaults = this.getDefaultCourses();
+    const cachedCourses = localStorage.getItem(`watchdesk_courses_${uid}`);
+    if (cachedCourses) {
+      try {
+        const parsed = JSON.parse(cachedCourses) as Course[];
+        const merged = [
+          ...parsed,
+          ...defaults.filter((d) => !parsed.some((c) => c.id === d.id)),
+        ];
+        this.communityCourses.set(merged);
+      } catch {
+        this.communityCourses.set(defaults);
+      }
+    } else {
+      this.communityCourses.set(defaults);
+    }
 
     // Load cached bookmarks
     const cachedBookmarks = localStorage.getItem(`watchdesk_bookmarks_${uid}`);
@@ -139,6 +169,39 @@ export class FirestoreService {
       }
     } catch (e) {
       console.warn('Could not sync user progress from Firestore:', e);
+    }
+
+    try {
+      const userCoursesCol = this.fs.collection(this.db, 'users', uid, 'courses');
+      const userCoursesSnap = await this.fs.getDocs(userCoursesCol);
+      const legacyCol = this.fs.collection(this.db, 'courses');
+      const legacyQuery = this.fs.query(legacyCol, this.fs.where('createdBy', '==', uid));
+      const legacySnap = await this.fs.getDocs(legacyQuery);
+
+      const remoteUserCourses: Course[] = [];
+      if (!userCoursesSnap.empty) {
+        userCoursesSnap.forEach((d) => remoteUserCourses.push(d.data() as Course));
+      }
+      if (!legacySnap.empty) {
+        legacySnap.forEach((d) => {
+          const c = d.data() as Course;
+          if (!remoteUserCourses.some((u) => u.id === c.id)) {
+            remoteUserCourses.push(c);
+          }
+        });
+      }
+
+      if (remoteUserCourses.length > 0 && this.uid === uid) {
+        const defaults = this.getDefaultCourses();
+        const combined = [
+          ...remoteUserCourses,
+          ...defaults.filter((d) => !remoteUserCourses.some((r) => r.id === d.id)),
+        ];
+        this.communityCourses.set(combined);
+        this.saveUserCoursesToStorage(uid, remoteUserCourses);
+      }
+    } catch (e) {
+      console.warn('Could not sync user courses from Firestore:', e);
     }
   }
 
@@ -221,6 +284,8 @@ export class FirestoreService {
       ];
       this.notes.set(demoNotes);
       this.saveNotesToStorage(videoId, demoNotes);
+    } else {
+      this.notes.set([]);
     }
 
     // Try listening to Firestore
@@ -228,15 +293,20 @@ export class FirestoreService {
       try {
         const notesCol = this.fs.collection(this.db, 'users', this.uid, 'notes');
         const q = this.fs.query(notesCol, this.fs.where('videoId', '==', videoId));
+        let hasSeenRemoteNotes = false;
         this.notesUnsubscribe = this.fs.onSnapshot(
           q,
           (snapshot) => {
             if (!snapshot.empty) {
+              hasSeenRemoteNotes = true;
               const fetched: Note[] = [];
               snapshot.forEach((d) => fetched.push(d.data() as Note));
               fetched.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
               this.notes.set(fetched);
               this.saveNotesToStorage(videoId, fetched);
+            } else if (!snapshot.metadata?.fromCache && (hasSeenRemoteNotes || videoId !== '2w-bZacYy1k')) {
+              this.notes.set([]);
+              this.saveNotesToStorage(videoId, []);
             }
           },
           (err) => {
@@ -280,7 +350,7 @@ export class FirestoreService {
     }
 
     const storageKey = `watchdesk_tasks_${this.uid}_${videoId}`;
-    const stored = localStorage.getItem(storageKey) ?? localStorage.getItem(`watchdesk_tasks_${videoId}`);
+    const stored = localStorage.getItem(storageKey);
     if (stored) {
       try {
         this.tasks.set(JSON.parse(stored));
@@ -414,15 +484,23 @@ export class FirestoreService {
   async saveCommunityCourse(course: Course) {
     const updated = [course, ...this.communityCourses().filter((c) => c.id !== course.id)];
     this.communityCourses.set(updated);
+    this.saveUserCoursesToStorage(
+      this.uid,
+      updated.filter((c) => !FirestoreService.DEFAULT_COURSE_IDS.has(c.id))
+    );
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const courseRef = this.fs.doc(this.db, 'courses', course.id);
+        const courseRef = this.fs.doc(this.db, 'users', this.uid, 'courses', course.id);
         await this.fs.setDoc(courseRef, course, { merge: true });
       } catch (e) {
-        console.warn('Failed to save community course to Firestore:', e);
+        console.warn('Failed to save user course to Firestore:', e);
       }
     }
+  }
+
+  private saveUserCoursesToStorage(uid: string, list: Course[]) {
+    localStorage.setItem(`watchdesk_courses_${uid}`, JSON.stringify(list));
   }
 
   async removeCourseProgress(courseId: string) {
@@ -452,32 +530,48 @@ export class FirestoreService {
       return;
     }
 
-    this.communityCourses.update((list) => list.filter((c) => c.id !== courseId));
+    const nextCourses = this.communityCourses().filter((c) => c.id !== courseId);
+    this.communityCourses.set(nextCourses);
+    this.saveUserCoursesToStorage(
+      this.uid,
+      nextCourses.filter((c) => !FirestoreService.DEFAULT_COURSE_IDS.has(c.id))
+    );
     await this.removeCourseProgress(courseId);
 
     if (this.bookmarks().includes(courseId)) {
       await this.bookmarkCourse(courseId);
     }
 
-    if (this.canSyncUser(this.auth.currentUser()) && target?.createdBy === this.uid) {
+    if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const courseRef = this.fs.doc(this.db, 'courses', courseId);
-        await this.fs.deleteDoc(courseRef);
+        const userCourseRef = this.fs.doc(this.db, 'users', this.uid, 'courses', courseId);
+        await this.fs.deleteDoc(userCourseRef);
       } catch (e) {
-        console.warn('Failed to delete course from Firestore:', e);
+        console.warn('Failed to delete user course from Firestore:', e);
+      }
+
+      if (target?.createdBy === this.uid) {
+        try {
+          const legacyCourseRef = this.fs.doc(this.db, 'courses', courseId);
+          await this.fs.deleteDoc(legacyCourseRef);
+        } catch (e) {
+          console.warn('Failed to delete legacy course from Firestore:', e);
+        }
       }
     }
   }
 
   private clearLastSessionIfMatches(courseId: string) {
-    const raw = localStorage.getItem('watchdesk_last_session');
-    if (!raw) return;
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed?.courseId === courseId) {
-        localStorage.removeItem('watchdesk_last_session');
-      }
-    } catch {}
+    for (const key of [`watchdesk_last_session_${this.uid}`, 'watchdesk_last_session']) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed?.courseId === courseId) {
+          localStorage.removeItem(key);
+        }
+      } catch {}
+    }
   }
 
   recordCourseStarted(course: Course) {
@@ -500,8 +594,8 @@ export class FirestoreService {
     return this.communityCourses;
   }
 
-  private initDefaultCommunityCourses() {
-    const defaults: Course[] = [
+  private getDefaultCourses(): Course[] {
+    return [
       {
         id: 'cs50x-2024',
         title: 'CS50x — Introduction to Computer Science',
@@ -554,26 +648,6 @@ export class FirestoreService {
         ],
       },
     ];
-
-    this.communityCourses.set(defaults);
-
-    // Fetch any remote community courses
-    try {
-      const coursesCol = this.fs.collection(this.db, 'courses');
-      this.fs.getDocs(coursesCol).then((snap) => {
-        if (!snap.empty) {
-          const fetched: Course[] = [];
-          snap.forEach((d) => fetched.push(d.data() as Course));
-          // merge defaults with fetched
-          const combined = [...fetched, ...defaults.filter((d) => !fetched.some((f) => f.id === d.id))];
-          this.communityCourses.set(combined);
-        }
-      }).catch((e) => {
-        console.warn('Could not fetch community courses from Firestore:', e);
-      });
-    } catch (e) {
-      console.warn('Firestore community courses error:', e);
-    }
   }
 }
 
