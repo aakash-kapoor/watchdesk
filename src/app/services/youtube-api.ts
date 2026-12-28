@@ -206,8 +206,34 @@ export class YoutubeApi {
     return [];
   }
 
-  getTranscript(videoId: string): TranscriptLine[] {
-    // If viewing the sample CS50x Memory lecture, provide demo transcript
+  async getTranscript(videoId: string): Promise<TranscriptLine[]> {
+    if (this.proxyUrl) {
+      try {
+        const res = await fetch(`${this.proxyUrl}/transcript?v=${encodeURIComponent(videoId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.lines) && data.lines.length > 0) {
+            return data.lines
+              .filter(
+                (l: any) =>
+                  typeof l?.start === 'number' &&
+                  typeof l?.dur === 'number' &&
+                  typeof l?.text === 'string' &&
+                  l.text.trim().length > 0
+              )
+              .map((l: any) => ({
+                start: Math.max(0, Math.floor(l.start)),
+                dur: Math.max(1, Math.round(l.dur)),
+                text: l.text.trim(),
+              }));
+          }
+        }
+      } catch (err) {
+        console.warn('Proxy transcript fetch failed:', err);
+      }
+    }
+
+    // Offline/demo fallback for the featured CS50x Memory lecture
     if (videoId === '2w-bZacYy1k') {
       return [
         { start: 0, dur: 18, text: 'Welcome back everyone. Today we are exploring memory, pointers, and how computers store data.' },
@@ -229,7 +255,7 @@ export class YoutubeApi {
         { start: 667, dur: 50, text: 'Understanding memory at this low level gives you deep intuition for how high-level languages manage memory.' },
       ];
     }
-    // YouTube Data API v3 does not supply transcript text via public API keys
+
     return [];
   }
 

@@ -48,11 +48,24 @@ describe('Search', () => {
           useValue: {
             currentUser: signal(null),
             getUserInitials: () => 'G',
+            logout: vi.fn(),
           },
         },
         {
           provide: FirestoreService,
           useValue: {
+            communityCourses: signal([
+              {
+                id: 'course_vid99',
+                title: 'Saved Course',
+                description: '',
+                thumbnailUrl: '',
+                lessons: [],
+                createdBy: 'guest',
+                isCommunity: false,
+                createdAt: 1,
+              },
+            ]),
             saveCommunityCourse: vi.fn().mockResolvedValue(undefined),
             bookmarkCourse: vi.fn().mockResolvedValue(undefined),
           },
@@ -92,5 +105,18 @@ describe('Search', () => {
       })
     );
     expect(searchYouTubeMock).toHaveBeenCalledWith('rust programming');
+  });
+
+  it('should persist saved badge from firestore.communityCourses', () => {
+    expect(
+      component.isSaved({
+        id: 'vid99',
+        type: 'video',
+        title: 'Saved Course',
+        description: '',
+        thumbnailUrl: '',
+        channelTitle: 'Ch',
+      })
+    ).toBe(true);
   });
 });

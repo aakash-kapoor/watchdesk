@@ -39,6 +39,7 @@ export class AuthService {
   currentUser = signal<User | GuestUser | null>(null);
   isLoggedIn = signal<boolean>(false);
   isLoading = signal<boolean>(true);
+  private pendingGuestMigrationUid: string | null = null;
 
   constructor(private router: Router) {
     this.fbAuth.onAuthStateChanged(this.auth, (user) => {
@@ -86,8 +87,28 @@ export class AuthService {
     this.router.navigateByUrl(safeTarget);
   }
 
+  consumePendingGuestMigrationUid(targetUid: string): string | null {
+    const uid = this.pendingGuestMigrationUid;
+    if (!uid || uid === targetUid) return null;
+    this.pendingGuestMigrationUid = null;
+    return uid;
+  }
+
   async loginWithGoogle(options: { navigate?: boolean; returnUrl?: string } = {}) {
     const { navigate = true, returnUrl } = options;
+
+    const prevUser = this.currentUser();
+    let prevGuestUid = prevUser?.isAnonymous ? prevUser.uid : null;
+    if (!prevGuestUid) {
+      const savedGuest = localStorage.getItem('watchdesk_guest_user');
+      if (savedGuest) {
+        try {
+          prevGuestUid = JSON.parse(savedGuest)?.uid || null;
+        } catch {}
+      }
+    }
+    this.pendingGuestMigrationUid = prevGuestUid;
+
     try {
       const result = await this.fbAuth.signInWithPopup(this.auth, this.provider);
       localStorage.removeItem('watchdesk_guest_user');
@@ -98,6 +119,7 @@ export class AuthService {
       }
       return result.user;
     } catch (error) {
+      this.pendingGuestMigrationUid = null;
       console.error('Login error:', error);
       throw error;
     }

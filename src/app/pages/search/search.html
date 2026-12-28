@@ -16,9 +16,21 @@
 
     <!-- Right user controls -->
     <div class="flex items-center gap-3">
-      <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center ml-2 shadow-sm">
+      <div class="flex md:hidden items-center gap-1 text-[11px]">
+        <a routerLink="/dashboard" class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white">Dashboard</a>
+        <a routerLink="/library" class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white">Library</a>
+      </div>
+
+      <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center ml-1 shadow-sm">
         {{ getUserInitials() }}
       </div>
+
+      <button
+        (click)="logout()"
+        title="Sign Out"
+        class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
+        <i class="ti ti-logout text-sm"></i>
+      </button>
     </div>
   </header>
 

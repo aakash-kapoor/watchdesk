@@ -73,6 +73,13 @@
       <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center ml-1 shadow-sm">
         {{ getUserInitials() }}
       </div>
+
+      <button
+        (click)="logout()"
+        title="Sign Out"
+        class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
+        <i class="ti ti-logout text-sm"></i>
+      </button>
     </div>
   </header>
 
@@ -225,8 +232,34 @@
               }
             </div>
 
-            <!-- Speed Selector -->
+            <!-- Lesson Controls & Speed Selector -->
             <div class="flex items-center gap-2 relative">
+              @if (!isSingleVideoMode() && lessons().length > 1) {
+                <div class="flex items-center gap-1 mr-1">
+                  <button
+                    (click)="goToPreviousLesson()"
+                    [disabled]="!hasPreviousLesson()"
+                    title="Previous lesson"
+                    class="w-7 h-7 rounded-md bg-[#0c1513] border border-white/10 text-[#9cb1ab] hover:text-white disabled:opacity-30 flex items-center justify-center transition-colors">
+                    <i class="ti ti-chevron-left text-xs"></i>
+                  </button>
+                  <button
+                    (click)="goToNextLesson()"
+                    [disabled]="!hasNextLesson()"
+                    title="Next lesson"
+                    class="w-7 h-7 rounded-md bg-[#0c1513] border border-white/10 text-[#9cb1ab] hover:text-white disabled:opacity-30 flex items-center justify-center transition-colors">
+                    <i class="ti ti-chevron-right text-xs"></i>
+                  </button>
+                  <button
+                    (click)="toggleAutoAdvance()"
+                    [title]="autoAdvance() ? 'Auto-advance enabled' : 'Auto-advance disabled'"
+                    [class]="autoAdvance() ? 'text-[10px] font-mono px-2 py-1 rounded-md bg-[#1D9E75]/20 border border-[#1D9E75]/40 text-[#1D9E75] hidden sm:inline-flex items-center gap-1 transition-colors' : 'text-[10px] font-mono px-2 py-1 rounded-md bg-[#0c1513] border border-white/10 text-[#9cb1ab] hover:text-white hidden sm:inline-flex items-center gap-1 transition-colors'">
+                    <i class="ti ti-player-track-next text-[11px]"></i>
+                    <span>Auto</span>
+                  </button>
+                </div>
+              }
+
               <button
                 (click)="showSpeedMenu.set(!showSpeedMenu())"
                 class="text-xs text-[#9cb1ab] hover:text-white bg-[#0c1513] border border-white/10 rounded-md px-2.5 py-1 font-mono flex items-center gap-1 transition-colors">
@@ -250,10 +283,21 @@
           </div>
         </div>
 
-        <!-- Video Heading (Focus Room Prominent Anchor) -->
-        <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight leading-snug mb-4">
-          {{ currentVideoTitle() }}
-        </h1>
+        <!-- Video Heading & Complete/Next CTA -->
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+          <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight leading-snug">
+            {{ currentVideoTitle() }}
+          </h1>
+
+          @if (!isSingleVideoMode() && activeLesson()) {
+            <button
+              (click)="completeAndNextLesson()"
+              class="flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold transition-colors shadow-sm">
+              <i [class]="hasNextLesson() ? 'ti ti-circle-check' : 'ti ti-check'" class="text-sm"></i>
+              <span>{{ hasNextLesson() ? 'Complete & Next' : 'Mark Complete' }}</span>
+            </button>
+          }
+        </div>
 
         <!-- Center Tabs: Overview vs Summary -->
         <div class="flex items-center gap-4 border-b border-white/10 mb-4 text-xs font-medium">
@@ -303,59 +347,82 @@
 
           @if (centerTab() === 'summary') {
             <div class="space-y-4 max-w-2xl">
-              @if (chapters().length > 0) {
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <h4 class="text-xs font-semibold uppercase tracking-wider text-[#1D9E75]">Video Chapters</h4>
-                    <span class="text-[11px] text-[#9cb1ab]">{{ chapters().length }} sections • click to seek</span>
-                  </div>
-                  <div class="bg-[#0c1513] border border-white/8 rounded-xl divide-y divide-white/5 overflow-hidden">
-                    @for (chapter of chapters(); track chapter.timestamp; let idx = $index) {
-                      <button
-                        type="button"
-                        (click)="seekTo(chapter.timestamp)"
-                        [class.bg-[#1D9E75]/15]="activeChapterIndex() === idx"
-                        [class.border-l-2]="activeChapterIndex() === idx"
-                        [class.border-[#1D9E75]]="activeChapterIndex() === idx"
-                        class="w-full px-3.5 py-2.5 flex items-center gap-3 text-left hover:bg-white/5 transition-colors">
-                        <span
-                          [class.text-[#1D9E75]]="activeChapterIndex() === idx"
-                          [class.text-[#9cb1ab]]="activeChapterIndex() !== idx"
-                          class="font-mono text-[11px] font-semibold min-w-[46px]">
-                          {{ chapter.label }}
-                        </span>
-                        <span
-                          [class.text-white]="activeChapterIndex() === idx"
-                          [class.text-white/80]="activeChapterIndex() !== idx"
-                          class="text-xs font-medium flex-1 truncate">
-                          {{ chapter.title }}
-                        </span>
-                        <i class="ti ti-player-play text-[11px] text-[#1D9E75] opacity-70"></i>
-                      </button>
-                    }
-                  </div>
+              @if (isLoadingVideoDetails()) {
+                <div class="flex items-center gap-2 text-xs text-[#9cb1ab] py-4">
+                  <div class="w-4 h-4 border-2 border-[#1D9E75] border-t-transparent rounded-full animate-spin"></div>
+                  <span>Loading chapters & summary...</span>
                 </div>
               } @else {
-                <div>
-                  <h4 class="text-xs font-semibold mb-1.5 uppercase tracking-wider text-[#1D9E75]">Study Workflow</h4>
-                  <p class="text-xs text-[#9cb1ab] mb-3">
-                    No timestamped chapters were listed in the description for <strong class="text-white">{{ currentVideoTitle() }}</strong>.
-                  </p>
-                  <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5 text-xs text-white/85">
-                    <div class="flex items-start gap-2">
-                      <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
-                      <span>Review timestamps in the right-hand transcript to replay specific topics.</span>
+                @if (chapters().length > 0) {
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="text-xs font-semibold uppercase tracking-wider text-[#1D9E75]">Video Chapters</h4>
+                      <span class="text-[11px] text-[#9cb1ab]">{{ chapters().length }} sections • click to seek</span>
                     </div>
-                    <div class="flex items-start gap-2">
-                      <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
-                      <span>Record insights as you watch; all notes are saved with one-click seekable timestamps.</span>
-                    </div>
-                    <div class="flex items-start gap-2">
-                      <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
-                      <span>Mark action items in the to-do list to test your understanding after the session.</span>
+                    <div class="bg-[#0c1513] border border-white/8 rounded-xl divide-y divide-white/5 overflow-hidden">
+                      @for (chapter of chapters(); track chapter.timestamp; let idx = $index) {
+                        <button
+                          type="button"
+                          (click)="seekTo(chapter.timestamp)"
+                          [class.bg-[#1D9E75]/15]="activeChapterIndex() === idx"
+                          [class.border-l-2]="activeChapterIndex() === idx"
+                          [class.border-[#1D9E75]]="activeChapterIndex() === idx"
+                          class="w-full px-3.5 py-2.5 flex items-center gap-3 text-left hover:bg-white/5 transition-colors">
+                          <span
+                            [class.text-[#1D9E75]]="activeChapterIndex() === idx"
+                            [class.text-[#9cb1ab]]="activeChapterIndex() !== idx"
+                            class="font-mono text-[11px] font-semibold min-w-[46px]">
+                            {{ chapter.label }}
+                          </span>
+                          <span
+                            [class.text-white]="activeChapterIndex() === idx"
+                            [class.text-white/80]="activeChapterIndex() !== idx"
+                            class="text-xs font-medium flex-1 truncate">
+                            {{ chapter.title }}
+                          </span>
+                          <i class="ti ti-player-play text-[11px] text-[#1D9E75] opacity-70"></i>
+                        </button>
+                      }
                     </div>
                   </div>
-                </div>
+                }
+
+                @if (summaryPoints().length > 0) {
+                  <div>
+                    <h4 class="text-xs font-semibold mb-2 uppercase tracking-wider text-[#1D9E75]">Key Takeaways</h4>
+                    <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl space-y-2 text-xs text-white/85">
+                      @for (point of summaryPoints(); track point) {
+                        <div class="flex items-start gap-2">
+                          <i class="ti ti-point text-[#1D9E75] mt-0.5 flex-shrink-0"></i>
+                          <span class="leading-relaxed">{{ point }}</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (chapters().length === 0 && summaryPoints().length === 0) {
+                  <div>
+                    <h4 class="text-xs font-semibold mb-1.5 uppercase tracking-wider text-[#1D9E75]">Study Workflow</h4>
+                    <p class="text-xs text-[#9cb1ab] mb-3">
+                      No timestamped chapters or description summary were published for <strong class="text-white">{{ currentVideoTitle() }}</strong>.
+                    </p>
+                    <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5 text-xs text-white/85">
+                      <div class="flex items-start gap-2">
+                        <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                        <span>Review timestamps in the right-hand transcript to replay specific topics.</span>
+                      </div>
+                      <div class="flex items-start gap-2">
+                        <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                        <span>Record insights as you watch; all notes are saved with one-click seekable timestamps.</span>
+                      </div>
+                      <div class="flex items-start gap-2">
+                        <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                        <span>Mark action items in the to-do list to test your understanding after the session.</span>
+                      </div>
+                    </div>
+                  </div>
+                }
               }
             </div>
           }
@@ -521,75 +588,82 @@
           <!-- TRANSCRIPT TOOL -->
           @if (rightToolTab() === 'transcript') {
             <div class="space-y-2">
-              @if (transcriptLines().length > 0) {
-                <!-- Search in Transcript Input -->
-                <div class="relative">
-                  <i class="ti ti-search absolute left-2.5 top-2 text-xs text-white/40"></i>
-                  <input
-                    [ngModel]="transcriptSearchQuery()"
-                    (ngModelChange)="transcriptSearchQuery.set($event)"
-                    type="text"
-                    placeholder="Search spoken words in transcript..."
-                    class="w-full bg-[#0c1513] border border-white/10 rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75] transition-colors"
-                  />
-                  @if (transcriptSearchQuery()) {
-                    <button
-                      (click)="transcriptSearchQuery.set('')"
-                      class="absolute right-2.5 top-1.5 text-white/40 hover:text-white text-xs">
-                      <i class="ti ti-x"></i>
-                    </button>
+              @if (isLoadingTranscript()) {
+                <div class="flex flex-col items-center justify-center py-10 gap-2 text-xs text-[#9cb1ab]">
+                  <div class="w-5 h-5 border-2 border-[#1D9E75] border-t-transparent rounded-full animate-spin"></div>
+                  <span>Loading transcript...</span>
+                </div>
+              } @else {
+                @if (transcriptLines().length > 0) {
+                  <!-- Search in Transcript Input -->
+                  <div class="relative">
+                    <i class="ti ti-search absolute left-2.5 top-2 text-xs text-white/40"></i>
+                    <input
+                      [ngModel]="transcriptSearchQuery()"
+                      (ngModelChange)="transcriptSearchQuery.set($event)"
+                      type="text"
+                      placeholder="Search spoken words in transcript..."
+                      class="w-full bg-[#0c1513] border border-white/10 rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75] transition-colors"
+                    />
+                    @if (transcriptSearchQuery()) {
+                      <button
+                        (click)="transcriptSearchQuery.set('')"
+                        class="absolute right-2.5 top-1.5 text-white/40 hover:text-white text-xs">
+                        <i class="ti ti-x"></i>
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="space-y-1">
+                  @for (line of filteredTranscriptLines(); track $index) {
+                    <div
+                      (click)="seekTo(line.start)"
+                      [class.bg-[#1D9E75]/20]="isLineActive(line)"
+                      [class.border-l-2]="isLineActive(line)"
+                      [class.border-[#1D9E75]]="isLineActive(line)"
+                      [class.hover:bg-white/5]="!isLineActive(line)"
+                      class="flex items-start gap-2.5 p-2 rounded cursor-pointer transition-colors">
+                      <span
+                        [class.text-[#1D9E75]]="isLineActive(line)"
+                        [class.font-bold]="isLineActive(line)"
+                        [class.text-[#9cb1ab]]="!isLineActive(line)"
+                        class="font-mono text-[10px] min-w-[34px] pt-0.5">
+                        {{ formatTime(line.start) }}
+                      </span>
+                      <p
+                        [class.text-white]="isLineActive(line)"
+                        [class.text-white/70]="!isLineActive(line)"
+                        class="text-xs leading-relaxed flex-1">
+                        {{ line.text }}
+                      </p>
+                    </div>
+                  }
+
+                  @if (filteredTranscriptLines().length === 0 && transcriptLines().length > 0) {
+                    <div class="text-center py-6 px-3 text-[#9cb1ab] text-xs">
+                      <p>No spoken lines matching "<strong class="text-white">{{ transcriptSearchQuery() }}</strong>"</p>
+                      <button
+                        (click)="transcriptSearchQuery.set('')"
+                        class="text-xs text-[#1D9E75] hover:underline mt-1">
+                        Clear search
+                      </button>
+                    </div>
+                  }
+
+                  @if (transcriptLines().length === 0) {
+                    <div class="text-center py-10 px-4 text-[#9cb1ab] max-w-xs mx-auto">
+                      <div class="w-10 h-10 rounded-full bg-white/5 mx-auto flex items-center justify-center mb-2.5 text-[#1D9E75]">
+                        <i class="ti ti-file-text text-xl"></i>
+                      </div>
+                      <h4 class="text-xs font-semibold text-white mb-1">Transcript Unavailable</h4>
+                      <p class="text-[11px] text-[#647b74] leading-relaxed">
+                        No captions are available for this video. You can still take timestamped notes on the Notes tab as you watch.
+                      </p>
+                    </div>
                   }
                 </div>
               }
-
-              <div class="space-y-1">
-                @for (line of filteredTranscriptLines(); track line.start) {
-                  <div
-                    (click)="seekTo(line.start)"
-                    [class.bg-[#1D9E75]/20]="isLineActive(line)"
-                    [class.border-l-2]="isLineActive(line)"
-                    [class.border-[#1D9E75]]="isLineActive(line)"
-                    [class.hover:bg-white/5]="!isLineActive(line)"
-                    class="flex items-start gap-2.5 p-2 rounded cursor-pointer transition-colors">
-                    <span
-                      [class.text-[#1D9E75]]="isLineActive(line)"
-                      [class.font-bold]="isLineActive(line)"
-                      [class.text-[#9cb1ab]]="!isLineActive(line)"
-                      class="font-mono text-[10px] min-w-[34px] pt-0.5">
-                      {{ formatTime(line.start) }}
-                    </span>
-                    <p
-                      [class.text-white]="isLineActive(line)"
-                      [class.text-white/70]="!isLineActive(line)"
-                      class="text-xs leading-relaxed flex-1">
-                      {{ line.text }}
-                    </p>
-                  </div>
-                }
-
-                @if (filteredTranscriptLines().length === 0 && transcriptLines().length > 0) {
-                  <div class="text-center py-6 px-3 text-[#9cb1ab] text-xs">
-                    <p>No spoken lines matching "<strong class="text-white">{{ transcriptSearchQuery() }}</strong>"</p>
-                    <button
-                      (click)="transcriptSearchQuery.set('')"
-                      class="text-xs text-[#1D9E75] hover:underline mt-1">
-                      Clear search
-                    </button>
-                  </div>
-                }
-
-                @if (transcriptLines().length === 0) {
-                  <div class="text-center py-10 px-4 text-[#9cb1ab] max-w-xs mx-auto">
-                    <div class="w-10 h-10 rounded-full bg-white/5 mx-auto flex items-center justify-center mb-2.5 text-[#1D9E75]">
-                      <i class="ti ti-file-text text-xl"></i>
-                    </div>
-                    <h4 class="text-xs font-semibold text-white mb-1">Transcript Unavailable</h4>
-                    <p class="text-[11px] text-[#647b74] leading-relaxed">
-                      Closed captions are not published for this video via public API. You can take timestamped notes on the Notes tab as you watch.
-                    </p>
-                  </div>
-                }
-              </div>
             </div>
           }
 

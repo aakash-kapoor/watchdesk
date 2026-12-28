@@ -180,10 +180,18 @@ export class Search implements OnInit {
   }
 
   isSaved(item: SearchResultItem): boolean {
-    return this.savedCourseIds().includes(item.id);
+    const courseId = 'course_' + item.id;
+    return (
+      this.savedCourseIds().includes(item.id) ||
+      this.firestore.communityCourses().some((c) => c.id === courseId)
+    );
   }
 
   getUserInitials(): string {
     return this.auth.getUserInitials();
+  }
+
+  logout() {
+    this.auth.logout();
   }
 }

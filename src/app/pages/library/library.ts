@@ -92,5 +92,9 @@ export class Library {
   getUserInitials(): string {
     return this.auth.getUserInitials();
   }
+
+  logout() {
+    this.auth.logout();
+  }
 }
 

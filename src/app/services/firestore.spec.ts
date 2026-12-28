@@ -12,6 +12,7 @@ describe('FirestoreService', () => {
   let setDocMock: ReturnType<typeof vi.fn>;
   let deleteDocMock: ReturnType<typeof vi.fn>;
   let onSnapshotMock: ReturnType<typeof vi.fn>;
+  let consumePendingGuestMigrationUidMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.clear();
@@ -20,13 +21,17 @@ describe('FirestoreService', () => {
     setDocMock = vi.fn().mockResolvedValue(undefined);
     deleteDocMock = vi.fn().mockResolvedValue(undefined);
     onSnapshotMock = vi.fn(() => () => {});
+    consumePendingGuestMigrationUidMock = vi.fn(() => null);
 
     currentUserSignal = signal<{ uid: string; isAnonymous: boolean } | null>(null);
     TestBed.configureTestingModule({
       providers: [
         {
           provide: AuthService,
-          useValue: { currentUser: currentUserSignal },
+          useValue: {
+            currentUser: currentUserSignal,
+            consumePendingGuestMigrationUid: consumePendingGuestMigrationUidMock,
+          },
         },
         {
           provide: FIRESTORE_API,
@@ -216,5 +221,51 @@ describe('FirestoreService', () => {
 
     service.getTasks('vid-x');
     expect(service.tasks()).toEqual([]);
+  });
+
+  it('should save and sync resume timestamps per user and video', async () => {
+    currentUserSignal.set({ uid: 'user-1', isAnonymous: false });
+    TestBed.flushEffects();
+
+    await service.saveResumeTime('vid-9', 245);
+    expect(service.getResumeTime('vid-9')).toBe(245);
+    expect(setDocMock).toHaveBeenCalledWith(
+      { path: 'users/user-1/resume/vid-9' },
+      expect.objectContaining({ time: 245 }),
+      { merge: true }
+    );
+  });
+
+  it('should migrate guest bookmarks, courses, and resume times to Google user', async () => {
+    localStorage.setItem('watchdesk_bookmarks_guest_old', JSON.stringify(['cs50x-2024']));
+    localStorage.setItem(
+      'watchdesk_resume_guest_old',
+      JSON.stringify({ '2w-bZacYy1k': 310 })
+    );
+    localStorage.setItem(
+      'watchdesk_courses_guest_old',
+      JSON.stringify([
+        {
+          id: 'course_guest_1',
+          title: 'Guest Saved',
+          description: '',
+          thumbnailUrl: '',
+          lessons: [],
+          createdBy: 'guest_old',
+          isCommunity: false,
+          createdAt: 1,
+        },
+      ])
+    );
+    consumePendingGuestMigrationUidMock.mockReturnValue('guest_old');
+
+    currentUserSignal.set({ uid: 'google-uid', isAnonymous: false });
+    TestBed.flushEffects();
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(service.bookmarks()).toContain('cs50x-2024');
+    expect(service.getResumeTime('2w-bZacYy1k')).toBe(310);
+    expect(service.communityCourses().some((c) => c.id === 'course_guest_1')).toBe(true);
+    expect(localStorage.getItem('watchdesk_bookmarks_guest_old')).toBeNull();
   });
 });

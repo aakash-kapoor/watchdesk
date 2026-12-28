@@ -52,4 +52,37 @@ describe('YoutubeApi', () => {
     expect(lessons[0]).toMatchObject({ videoId: 'v1', duration: '10:05', order: 0 });
     expect(lessons[1]).toMatchObject({ videoId: 'v2', duration: '1:02:00', order: 1 });
   });
+
+  it('should fetch transcripts from worker /transcript endpoint', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        videoId: 'abc12345678',
+        language: 'en',
+        lines: [
+          { start: 0, dur: 4, text: 'Hello everyone' },
+          { start: 4, dur: 5, text: 'Welcome to the lecture' },
+        ],
+      }),
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+    const lines = await service.getTranscript('abc12345678');
+    vi.unstubAllGlobals();
+
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/transcript?v=abc12345678'));
+    expect(lines).toEqual([
+      { start: 0, dur: 4, text: 'Hello everyone' },
+      { start: 4, dur: 5, text: 'Welcome to the lecture' },
+    ]);
+  });
+
+  it('should fall back to demo transcript for CS50x Memory lecture when proxy fails', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('network error'));
+    vi.stubGlobal('fetch', fetchMock);
+    const lines = await service.getTranscript('2w-bZacYy1k');
+    vi.unstubAllGlobals();
+
+    expect(lines.length).toBeGreaterThan(5);
+  });
 });

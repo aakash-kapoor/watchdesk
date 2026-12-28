@@ -58,6 +58,7 @@ export class FirestoreService {
   readonly bookmarks = signal<string[]>([]);
   readonly communityCourses = signal<Course[]>([]);
   readonly progressMap = signal<Record<string, CourseProgress>>({});
+  readonly resumeMap = signal<Record<string, number>>({});
 
   constructor(private auth: AuthService) {
     this.communityCourses.set(this.getDefaultCourses());
@@ -75,7 +76,7 @@ export class FirestoreService {
     return !!user && !user.uid.startsWith('guest_');
   }
 
-  private loadUserState(user: { uid: string } | null) {
+  private loadUserState(user: { uid: string; isAnonymous?: boolean } | null) {
     const uid = user?.uid || 'guest';
 
     // Tear down active per-video listeners and clear previous user's notes/tasks
@@ -132,12 +133,15 @@ export class FirestoreService {
       this.progressMap.set({});
     }
 
+    // Load cached resume timestamps
+    this.resumeMap.set(this.readResumeMapFromStorage(uid));
+
     if (this.canSyncUser(user)) {
-      this.syncUserDataFromFirestore(uid);
+      this.syncUserDataFromFirestore(uid, !user?.isAnonymous);
     }
   }
 
-  private async syncUserDataFromFirestore(uid: string) {
+  private async syncUserDataFromFirestore(uid: string, allowGuestMigration = false) {
     try {
       const userDocRef = this.fs.doc(this.db, 'users', uid);
       const snap = await this.fs.getDoc(userDocRef);
@@ -202,6 +206,182 @@ export class FirestoreService {
       }
     } catch (e) {
       console.warn('Could not sync user courses from Firestore:', e);
+    }
+
+    try {
+      const resumeCol = this.fs.collection(this.db, 'users', uid, 'resume');
+      const resumeSnap = await this.fs.getDocs(resumeCol);
+      if (!resumeSnap.empty) {
+        const merged: Record<string, number> = { ...this.resumeMap() };
+        resumeSnap.forEach((d) => {
+          const t = d.data()['time'];
+          if (typeof t === 'number' && t >= 5) {
+            merged[d.id] = Math.floor(t);
+          }
+        });
+        this.resumeMap.set(merged);
+        this.writeResumeMapToStorage(uid, merged);
+      }
+    } catch (e) {
+      console.warn('Could not sync resume timestamps from Firestore:', e);
+    }
+
+    if (allowGuestMigration) {
+      const guestUid = this.auth.consumePendingGuestMigrationUid?.(uid);
+      if (guestUid) {
+        await this.migrateGuestData(guestUid, uid);
+      }
+    }
+  }
+
+  // --- RESUME TIMESTAMPS ---
+  getResumeTime(videoId: string): number {
+    if (!videoId) return 0;
+    const t = this.resumeMap()[videoId];
+    return typeof t === 'number' && t >= 5 ? Math.floor(t) : 0;
+  }
+
+  async saveResumeTime(videoId: string, seconds: number) {
+    if (!videoId) return;
+    const floored = Math.floor(seconds);
+    const updated = { ...this.resumeMap() };
+
+    if (floored < 5) {
+      delete updated[videoId];
+    } else {
+      updated[videoId] = floored;
+    }
+
+    this.resumeMap.set(updated);
+    this.writeResumeMapToStorage(this.uid, updated);
+
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const resumeRef = this.fs.doc(this.db, 'users', this.uid, 'resume', videoId);
+        if (floored < 5) {
+          await this.fs.deleteDoc(resumeRef);
+        } else {
+          await this.fs.setDoc(resumeRef, { time: floored, updatedAt: Date.now() }, { merge: true });
+        }
+      } catch (e) {
+        console.warn('Failed to save resume timestamp to Firestore:', e);
+      }
+    }
+  }
+
+  private readResumeMapFromStorage(uid: string): Record<string, number> {
+    const raw = localStorage.getItem(`watchdesk_resume_${uid}`);
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw) as Record<string, number | { time?: number }>;
+      const normalized: Record<string, number> = {};
+      for (const [vid, val] of Object.entries(parsed)) {
+        const t = typeof val === 'number' ? val : val?.time;
+        if (typeof t === 'number' && t >= 5) {
+          normalized[vid] = Math.floor(t);
+        }
+      }
+      return normalized;
+    } catch {
+      return {};
+    }
+  }
+
+  private writeResumeMapToStorage(uid: string, map: Record<string, number>) {
+    localStorage.setItem(`watchdesk_resume_${uid}`, JSON.stringify(map));
+  }
+
+  private async migrateGuestData(guestUid: string, targetUid: string) {
+    if (this.uid !== targetUid) return;
+
+    // 1. Migrate bookmarks
+    const guestBookmarksRaw = localStorage.getItem(`watchdesk_bookmarks_${guestUid}`);
+    if (guestBookmarksRaw) {
+      try {
+        const guestBookmarks = JSON.parse(guestBookmarksRaw) as string[];
+        if (Array.isArray(guestBookmarks) && guestBookmarks.length > 0) {
+          const merged = Array.from(new Set([...this.bookmarks(), ...guestBookmarks]));
+          this.bookmarks.set(merged);
+          localStorage.setItem(`watchdesk_bookmarks_${targetUid}`, JSON.stringify(merged));
+          const userDocRef = this.fs.doc(this.db, 'users', targetUid);
+          await this.fs.setDoc(userDocRef, { bookmarks: merged }, { merge: true });
+        }
+      } catch {}
+      localStorage.removeItem(`watchdesk_bookmarks_${guestUid}`);
+    }
+
+    // 2. Migrate progress
+    const guestProgRaw = localStorage.getItem(`watchdesk_progress_${guestUid}`);
+    if (guestProgRaw) {
+      try {
+        const guestProg = JSON.parse(guestProgRaw) as Record<string, CourseProgress>;
+        const mergedProg = { ...this.progressMap() };
+        for (const [courseId, prog] of Object.entries(guestProg)) {
+          const existing = mergedProg[courseId];
+          if (!existing || prog.completedLessons.length > existing.completedLessons.length) {
+            mergedProg[courseId] = prog;
+            const progressRef = this.fs.doc(this.db, 'users', targetUid, 'progress', courseId);
+            await this.fs.setDoc(progressRef, { ...prog, updatedAt: Date.now() }, { merge: true });
+          }
+        }
+        this.progressMap.set(mergedProg);
+        localStorage.setItem(`watchdesk_progress_${targetUid}`, JSON.stringify(mergedProg));
+      } catch {}
+      localStorage.removeItem(`watchdesk_progress_${guestUid}`);
+    }
+
+    // 3. Migrate user-saved courses
+    const guestCoursesRaw = localStorage.getItem(`watchdesk_courses_${guestUid}`);
+    if (guestCoursesRaw) {
+      try {
+        const guestCourses = JSON.parse(guestCoursesRaw) as Course[];
+        for (const c of guestCourses) {
+          await this.saveCommunityCourse({ ...c, createdBy: targetUid });
+        }
+      } catch {}
+      localStorage.removeItem(`watchdesk_courses_${guestUid}`);
+    }
+
+    // 4. Migrate resume timestamps
+    const guestResume = this.readResumeMapFromStorage(guestUid);
+    for (const [vid, time] of Object.entries(guestResume)) {
+      if (!this.resumeMap()[vid]) {
+        await this.saveResumeTime(vid, time);
+      }
+    }
+    localStorage.removeItem(`watchdesk_resume_${guestUid}`);
+
+    // 5. Migrate notes & tasks
+    const notePrefix = `watchdesk_notes_${guestUid}_`;
+    const taskPrefix = `watchdesk_tasks_${guestUid}_`;
+    const keysToMigrate: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(notePrefix) || k.startsWith(taskPrefix))) {
+        keysToMigrate.push(k);
+      }
+    }
+
+    for (const key of keysToMigrate) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        if (key.startsWith(notePrefix)) {
+          const guestNotes = JSON.parse(raw) as Note[];
+          for (const n of guestNotes) {
+            if (!n.id.startsWith('demo-')) {
+              await this.saveNote({ ...n, uid: targetUid });
+            }
+          }
+        } else if (key.startsWith(taskPrefix)) {
+          const vid = key.slice(taskPrefix.length);
+          const guestTasks = JSON.parse(raw) as Task[];
+          if (guestTasks.length > 0 && !localStorage.getItem(`watchdesk_tasks_${targetUid}_${vid}`)) {
+            await this.saveTasks(vid, guestTasks);
+          }
+        }
+      } catch {}
+      localStorage.removeItem(key);
     }
   }
 

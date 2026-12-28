@@ -26,7 +26,7 @@ import { Note } from '../../models/note';
 import { TranscriptLine } from '../../models/transcript';
 import { Task } from '../../models/task';
 import { Course } from '../../models/course';
-import { VideoChapter, parseChaptersFromDescription } from '../../utils/video-chapters';
+import { VideoChapter, extractSummaryPoints, parseChaptersFromDescription } from '../../utils/video-chapters';
 import { buildNotesMarkdown } from '../../utils/notes-markdown';
 
 @Component({
@@ -54,6 +54,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   readonly courseTitle = signal<string>('CS50x — Introduction to Computer Science');
   readonly currentVideoTitle = signal<string>('Lecture 4 — Memory');
   readonly currentVideoDescription = signal<string>('');
+  readonly isLoadingVideoDetails = signal<boolean>(false);
   
   readonly lessons = signal<Lesson[]>([]);
   readonly activeLessonId = signal<string>('5');
@@ -63,16 +64,38 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   searchQuery = '';
   readonly transcriptLines = signal<TranscriptLine[]>([]);
   readonly transcriptSearchQuery = signal<string>('');
+  readonly isLoadingTranscript = signal<boolean>(false);
   newNoteText = '';
   readonly editingNoteId = signal<string | null>(null);
   editingNoteText = '';
   readonly copiedMarkdown = signal<boolean>(false);
   readonly resumedFromSeconds = signal<number>(0);
+  readonly autoAdvance = signal<boolean>(true);
   readonly showSpeedMenu = signal<boolean>(false);
   readonly mobileTab = signal<'lessons' | 'player' | 'notes'>('player');
 
+  readonly activeLessonIndex = computed(() =>
+    this.lessons().findIndex((l) => l.id === this.activeLessonId())
+  );
+
+  readonly hasPreviousLesson = computed(() => this.activeLessonIndex() > 0);
+
+  readonly hasNextLesson = computed(() => {
+    const idx = this.activeLessonIndex();
+    return idx >= 0 && idx < this.lessons().length - 1;
+  });
+
+  readonly activeLesson = computed(() => {
+    const idx = this.activeLessonIndex();
+    return idx >= 0 ? this.lessons()[idx] : null;
+  });
+
   readonly chapters = computed<VideoChapter[]>(() =>
     parseChaptersFromDescription(this.currentVideoDescription())
+  );
+
+  readonly summaryPoints = computed<string[]>(() =>
+    extractSummaryPoints(this.currentVideoDescription())
   );
 
   readonly activeChapterIndex = computed(() => {
@@ -102,6 +125,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   private pendingInitialVideoId: string | null = null;
   private lastSavedResumeTime = 0;
   private lastLoadedVideoId = '';
+  private lastEndedVideoId = '';
 
   constructor() {
     effect(() => {
@@ -177,8 +201,10 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
       if (list) {
         this.isSingleVideoMode.set(false);
-        this.currentPlaylistId.set(list);
-        await this.loadPlaylist(list);
+        if (list !== this.currentPlaylistId() || this.lessons().length === 0) {
+          this.currentPlaylistId.set(list);
+          await this.loadPlaylist(list);
+        }
       } else if (v) {
         // Single video mode
         this.isSingleVideoMode.set(true);
@@ -307,10 +333,13 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.lastLoadedVideoId = videoId;
+    this.lastEndedVideoId = '';
     this.currentVideoId.set(videoId);
     this.currentVideoDescription.set('');
     this.editingNoteId.set(null);
-    this.transcriptLines.set(this.ytApi.getTranscript(videoId));
+    this.transcriptLines.set([]);
+    this.transcriptSearchQuery.set('');
+    this.loadTranscriptForVideo(videoId);
     this.firestore.getNotes(videoId);
     this.firestore.getTasks(videoId);
 
@@ -337,8 +366,11 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       this.currentVideoTitle.set('Loading video...');
     }
 
+    this.isLoadingVideoDetails.set(true);
     try {
       const details = await this.ytApi.getVideoDetails(videoId);
+      if (this.currentVideoId() !== videoId) return;
+
       this.currentVideoDescription.set(details.description || '');
       if (!match) {
         this.currentVideoTitle.set(details.title);
@@ -348,9 +380,28 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       }
     } catch (e) {
       console.warn('Could not fetch video details:', e);
+    } finally {
+      if (this.currentVideoId() === videoId) {
+        this.isLoadingVideoDetails.set(false);
+      }
     }
 
     this.saveCurrentSession();
+  }
+
+  private async loadTranscriptForVideo(videoId: string) {
+    this.isLoadingTranscript.set(true);
+    try {
+      const lines = await this.ytApi.getTranscript(videoId);
+      if (this.currentVideoId() !== videoId) return;
+      this.transcriptLines.set(lines);
+    } catch (e) {
+      console.warn('Could not fetch transcript:', e);
+    } finally {
+      if (this.currentVideoId() === videoId) {
+        this.isLoadingTranscript.set(false);
+      }
+    }
   }
 
   restartFromBeginning() {
@@ -363,7 +414,21 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   private handlePlaybackProgress(videoId: string, time: number, duration: number, state: number) {
     if (!videoId || !this.isPlayerReady) return;
 
-    if (state === 0 || (duration > 15 && time >= duration - 10)) {
+    if (state === 0) {
+      if (this.lastSavedResumeTime !== 0) {
+        this.saveResumeTime(videoId, 0);
+        this.lastSavedResumeTime = 0;
+      }
+      if (this.lastEndedVideoId !== videoId) {
+        this.lastEndedVideoId = videoId;
+        if (this.autoAdvance() && !this.isSingleVideoMode()) {
+          this.completeAndNextLesson();
+        }
+      }
+      return;
+    }
+
+    if (duration > 15 && time >= duration - 10) {
       if (this.lastSavedResumeTime !== 0) {
         this.saveResumeTime(videoId, 0);
         this.lastSavedResumeTime = 0;
@@ -394,41 +459,12 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     return `watchdesk_last_session_${this.auth.currentUser()?.uid || 'guest'}`;
   }
 
-  private getResumeStorageKey(): string {
-    return `watchdesk_resume_${this.auth.currentUser()?.uid || 'guest'}`;
-  }
-
   private getSavedResumeTime(videoId: string): number {
-    if (!videoId) return 0;
-    const raw = localStorage.getItem(this.getResumeStorageKey());
-    if (!raw) return 0;
-    try {
-      const map = JSON.parse(raw) as Record<string, { time: number }>;
-      const t = map[videoId]?.time;
-      return typeof t === 'number' && t >= 5 ? Math.floor(t) : 0;
-    } catch {
-      return 0;
-    }
+    return this.firestore.getResumeTime(videoId);
   }
 
   private saveResumeTime(videoId: string, seconds: number) {
-    if (!videoId) return;
-    let map: Record<string, { time: number; updatedAt: number }> = {};
-    const key = this.getResumeStorageKey();
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      try {
-        map = JSON.parse(raw);
-      } catch {}
-    }
-
-    const floored = Math.floor(seconds);
-    if (floored < 5) {
-      delete map[videoId];
-    } else {
-      map[videoId] = { time: floored, updatedAt: Date.now() };
-    }
-    localStorage.setItem(key, JSON.stringify(map));
+    this.firestore.saveResumeTime(videoId, seconds);
   }
 
   toggleTask(task: Task) {
@@ -541,6 +577,39 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     this.currentVideoTitle.set(lesson.title);
     this.loadVideo(lesson.videoId);
     this.mobileTab.set('player');
+  }
+
+  goToPreviousLesson() {
+    const idx = this.activeLessonIndex();
+    if (idx > 0) {
+      this.selectLesson(this.lessons()[idx - 1]);
+    }
+  }
+
+  goToNextLesson() {
+    const idx = this.activeLessonIndex();
+    if (idx >= 0 && idx < this.lessons().length - 1) {
+      this.selectLesson(this.lessons()[idx + 1]);
+    }
+  }
+
+  completeAndNextLesson() {
+    const current = this.activeLesson();
+    if (current && !current.completed) {
+      this.lessons.update((list) =>
+        list.map((l) => (l.id === current.id ? { ...l, completed: true } : l))
+      );
+      this.firestore.saveProgress(this.courseId(), current.id, true, this.lessons().length);
+    }
+    this.goToNextLesson();
+  }
+
+  toggleAutoAdvance() {
+    this.autoAdvance.update((v) => !v);
+  }
+
+  logout() {
+    this.auth.logout();
   }
 
   toggleLessonCompletion(lesson: Lesson, event: Event) {

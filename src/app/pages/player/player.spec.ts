@@ -60,7 +60,7 @@ describe('Player', () => {
         {
           provide: YoutubeApi,
           useValue: {
-            getTranscript: vi.fn().mockReturnValue([]),
+            getTranscript: vi.fn().mockResolvedValue([]),
             getVideoDetails: vi.fn().mockResolvedValue({
               id: '2w-bZacYy1k',
               title: 'Lecture 4 — Memory',
@@ -91,6 +91,8 @@ describe('Player', () => {
             getNotes: vi.fn(),
             getTasks: vi.fn(),
             saveTasks: vi.fn(),
+            getResumeTime: vi.fn(() => 185),
+            saveResumeTime: vi.fn(),
             getProgress: () => ({ completedLessons: [], progressPercent: 0 }),
             getCommunityCourses: () => signal([]),
             recordCourseStarted: vi.fn(),
@@ -105,6 +107,7 @@ describe('Player', () => {
           useValue: {
             currentUser: signal(null),
             getUserInitials: () => 'G',
+            logout: vi.fn(),
           },
         },
       ],
@@ -155,5 +158,64 @@ describe('Player', () => {
     component.selectRightTool('transcript');
     expect(component.isRightSidebarCollapsed()).toBe(false);
     expect(component.rightToolTab()).toBe('transcript');
+  });
+
+  it('should navigate prev/next lessons and complete & advance', () => {
+    component.isSingleVideoMode.set(false);
+    component.lessons.set([
+      { id: 'l1', videoId: 'v1', title: 'Lesson 1', duration: '5:00', order: 0, completed: false },
+      { id: 'l2', videoId: 'v2', title: 'Lesson 2', duration: '6:00', order: 1, completed: false },
+    ]);
+    component.activeLessonId.set('l1');
+
+    expect(component.hasPreviousLesson()).toBe(false);
+    expect(component.hasNextLesson()).toBe(true);
+
+    component.completeAndNextLesson();
+    expect(component.lessons()[0].completed).toBe(true);
+    expect(component.activeLessonId()).toBe('l2');
+    expect(component.hasPreviousLesson()).toBe(true);
+    expect(component.hasNextLesson()).toBe(false);
+
+    component.goToPreviousLesson();
+    expect(component.activeLessonId()).toBe('l1');
+  });
+
+  it('should load chapters, summary points, and transcript when switching playlist lessons', async () => {
+    const ytApi = TestBed.inject(YoutubeApi);
+    vi.spyOn(ytApi, 'getVideoDetails').mockResolvedValueOnce({
+      id: 'v2',
+      title: 'Lesson 2',
+      duration: '12:00',
+      thumbnailUrl: '',
+      description: [
+        'Deep dive into dynamic arrays in C.',
+        '00:00 Arrays Recap',
+        '06:30 Heap Resizing',
+      ].join('\n'),
+    });
+    vi.spyOn(ytApi, 'getTranscript').mockResolvedValueOnce([
+      { start: 0, dur: 10, text: 'Let us recap arrays in C.' },
+    ]);
+
+    component.isSingleVideoMode.set(false);
+    component.selectLesson({
+      id: 'l2',
+      videoId: 'v2',
+      title: 'Lesson 2',
+      duration: '12:00',
+      order: 1,
+      completed: false,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(component.chapters()).toEqual([
+      { timestamp: 0, label: '0:00', title: 'Arrays Recap' },
+      { timestamp: 390, label: '6:30', title: 'Heap Resizing' },
+    ]);
+    expect(component.summaryPoints()).toEqual(['Deep dive into dynamic arrays in C.']);
+    expect(component.transcriptLines()).toEqual([
+      { start: 0, dur: 10, text: 'Let us recap arrays in C.' },
+    ]);
   });
 });
