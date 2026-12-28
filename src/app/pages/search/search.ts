@@ -23,12 +23,22 @@ export class Search implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  query = 'computer science';
+  query = '';
   results = signal<SearchResultItem[]>([]);
   isLoading = signal<boolean>(false);
+  hasSearched = signal<boolean>(false);
   filterType = signal<'all' | 'video' | 'playlist'>('all');
   savedCourseIds = signal<string[]>([]);
+  readonly suggestedTopics = [
+    'Computer Science',
+    'System Design',
+    'Angular & TypeScript',
+    'Machine Learning',
+    'Data Structures',
+    'Web Development',
+  ];
   private searchDebounce: any;
+  private lastSearchedQuery = '';
 
   readonly filteredResults = computed(() => {
     const f = this.filterType();
@@ -39,21 +49,74 @@ export class Search implements OnInit {
   ngOnInit() {
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const q = (params['q'] || '').trim();
-      this.query = q || 'computer science';
-      this.executeSearch();
+      this.query = q;
+
+      if (!q) {
+        this.lastSearchedQuery = '';
+        this.results.set([]);
+        this.hasSearched.set(false);
+        return;
+      }
+
+      if (q !== this.lastSearchedQuery) {
+        this.runSearch(q);
+      }
     });
   }
 
   onQueryInput() {
     clearTimeout(this.searchDebounce);
-    this.searchDebounce = setTimeout(() => this.executeSearch(), 400);
+    this.searchDebounce = setTimeout(() => this.executeSearch(false), 400);
   }
 
-  async executeSearch() {
-    const q = this.query.trim();
-    if (!q) return;
+  selectTopic(topic: string) {
+    this.query = topic;
+    this.executeSearch(true);
+  }
 
+  clearQuery() {
+    clearTimeout(this.searchDebounce);
+    this.query = '';
+    this.lastSearchedQuery = '';
+    this.results.set([]);
+    this.hasSearched.set(false);
+    this.syncQueryParam('');
+  }
+
+  async executeSearch(force = true) {
+    const q = this.query.trim();
+    if (!q) {
+      this.lastSearchedQuery = '';
+      this.results.set([]);
+      this.hasSearched.set(false);
+      this.syncQueryParam('');
+      return;
+    }
+
+    if (!force && q === this.lastSearchedQuery) {
+      return;
+    }
+
+    this.syncQueryParam(q);
+    await this.runSearch(q);
+  }
+
+  private syncQueryParam(q: string) {
+    const currentQ = (this.route.snapshot.queryParams['q'] || '').trim();
+    if (currentQ === q) return;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: q || null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private async runSearch(q: string) {
+    this.lastSearchedQuery = q;
     this.isLoading.set(true);
+    this.hasSearched.set(true);
     try {
       const items = await this.ytApi.searchYouTube(q);
       this.results.set(items);

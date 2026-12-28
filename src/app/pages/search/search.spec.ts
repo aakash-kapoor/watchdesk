@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../services/auth';
@@ -13,9 +13,12 @@ describe('Search', () => {
   let fixture: ComponentFixture<Search>;
   let queryParams$: BehaviorSubject<Record<string, string>>;
   let searchYouTubeMock: ReturnType<typeof vi.fn>;
+  let router: Router;
+  let snapshotParams: Record<string, string>;
 
   beforeEach(async () => {
-    queryParams$ = new BehaviorSubject<Record<string, string>>({ q: 'system design' });
+    snapshotParams = { q: 'system design' };
+    queryParams$ = new BehaviorSubject<Record<string, string>>(snapshotParams);
     searchYouTubeMock = vi.fn().mockResolvedValue([]);
 
     await TestBed.configureTestingModule({
@@ -24,7 +27,14 @@ describe('Search', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { queryParams: queryParams$.asObservable() },
+          useValue: {
+            queryParams: queryParams$.asObservable(),
+            snapshot: {
+              get queryParams() {
+                return snapshotParams;
+              },
+            },
+          },
         },
         {
           provide: YoutubeApi,
@@ -50,6 +60,7 @@ describe('Search', () => {
       ],
     }).compileComponents();
 
+    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(Search);
     component = fixture.componentInstance;
     await fixture.whenStable();
@@ -61,9 +72,25 @@ describe('Search', () => {
     expect(searchYouTubeMock).toHaveBeenCalledWith('system design');
   });
 
-  it('should update search when q query param changes', () => {
-    queryParams$.next({ q: 'angular signals' });
-    expect(component.query).toBe('angular signals');
-    expect(searchYouTubeMock).toHaveBeenCalledWith('angular signals');
+  it('should start with an empty query when no q param is present', () => {
+    snapshotParams = {};
+    queryParams$.next({});
+    expect(component.query).toBe('');
+    expect(component.hasSearched()).toBe(false);
+  });
+
+  it('should sync typed search to URL queryParams so back navigation preserves it', async () => {
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    component.query = 'rust programming';
+    await component.executeSearch();
+
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: { q: 'rust programming' },
+        replaceUrl: true,
+      })
+    );
+    expect(searchYouTubeMock).toHaveBeenCalledWith('rust programming');
   });
 });

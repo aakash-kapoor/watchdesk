@@ -39,6 +39,15 @@
           placeholder="Search for topics, courses, or paste YouTube links..."
           class="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/30 flex-1 focus:ring-0"
         />
+        @if (query) {
+          <button
+            type="button"
+            (click)="clearQuery()"
+            title="Clear search"
+            class="text-white/40 hover:text-white px-2 transition-colors">
+            <i class="ti ti-x text-sm"></i>
+          </button>
+        }
         <button
           type="submit"
           class="bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all flex items-center gap-1.5">
@@ -128,6 +137,22 @@
             </div>
           </div>
         }
+      </div>
+    } @else if (!hasSearched()) {
+      <div class="text-center py-16 px-6 bg-[#0c1513] rounded-xl border border-white/8 max-w-xl mx-auto">
+        <i class="ti ti-compass text-3xl text-[#1D9E75] mb-2 block"></i>
+        <h3 class="text-sm font-semibold text-white mb-1">Start exploring distraction-free</h3>
+        <p class="text-xs text-[#9cb1ab] mb-5">Type a topic above or pick one below to search YouTube lectures and playlists.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          @for (topic of suggestedTopics; track topic) {
+            <button
+              type="button"
+              (click)="selectTopic(topic)"
+              class="text-xs px-3 py-1.5 rounded-full bg-[#121e1a] border border-white/10 text-[#9cb1ab] hover:text-white hover:border-[#1D9E75]/50 transition-colors">
+              {{ topic }}
+            </button>
+          }
+        </div>
       </div>
     } @else {
       <div class="text-center py-20 bg-[#0c1513] rounded-xl border border-white/8 max-w-md mx-auto">
