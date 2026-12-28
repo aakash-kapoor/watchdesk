@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   getAuth,
@@ -10,6 +10,18 @@ import {
   User
 } from 'firebase/auth';
 
+export const FIREBASE_AUTH_API = new InjectionToken('FIREBASE_AUTH_API', {
+  providedIn: 'root',
+  factory: () => ({
+    getAuth,
+    signInWithPopup,
+    signInAnonymously,
+    GoogleAuthProvider,
+    signOut,
+    onAuthStateChanged,
+  }),
+});
+
 export interface GuestUser {
   uid: string;
   displayName: string;
@@ -20,15 +32,16 @@ export interface GuestUser {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private auth = getAuth();
-  private provider = new GoogleAuthProvider();
+  private fbAuth = inject(FIREBASE_AUTH_API);
+  private auth = this.fbAuth.getAuth();
+  private provider = new this.fbAuth.GoogleAuthProvider();
 
   currentUser = signal<User | GuestUser | null>(null);
   isLoggedIn = signal<boolean>(false);
   isLoading = signal<boolean>(true);
 
   constructor(private router: Router) {
-    onAuthStateChanged(this.auth, (user) => {
+    this.fbAuth.onAuthStateChanged(this.auth, (user) => {
       if (user) {
         this.currentUser.set(user);
         this.isLoggedIn.set(true);
@@ -68,7 +81,7 @@ export class AuthService {
 
   async loginWithGoogle() {
     try {
-      const result = await signInWithPopup(this.auth, this.provider);
+      const result = await this.fbAuth.signInWithPopup(this.auth, this.provider);
       localStorage.removeItem('watchdesk_guest_user');
       this.currentUser.set(result.user);
       this.isLoggedIn.set(true);
@@ -82,7 +95,7 @@ export class AuthService {
 
   async loginAnonymously() {
     try {
-      const result = await signInAnonymously(this.auth);
+      const result = await this.fbAuth.signInAnonymously(this.auth);
       localStorage.removeItem('watchdesk_guest_user');
       this.currentUser.set(result.user);
       this.isLoggedIn.set(true);
@@ -109,7 +122,7 @@ export class AuthService {
   async logout() {
     try {
       localStorage.removeItem('watchdesk_guest_user');
-      await signOut(this.auth);
+      await this.fbAuth.signOut(this.auth);
     } catch (error) {
       console.warn('SignOut warning:', error);
     } finally {

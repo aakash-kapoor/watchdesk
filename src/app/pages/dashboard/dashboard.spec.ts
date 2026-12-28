@@ -31,6 +31,7 @@ describe('Dashboard', () => {
             progressMap: signal({}),
             getProgress: () => ({ completedLessons: [], progressPercent: 0 }),
             bookmarkCourse: vi.fn(),
+            removeCourseProgress: vi.fn(),
           },
         },
       ],

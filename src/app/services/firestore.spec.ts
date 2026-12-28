@@ -1,39 +1,23 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-
-const { getDocMock, getDocsMock, setDocMock } = vi.hoisted(() => ({
-  getDocMock: vi.fn(),
-  getDocsMock: vi.fn(),
-  setDocMock: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock('firebase/firestore', () => ({
-  getFirestore: vi.fn(() => ({})),
-  collection: vi.fn((_db, ...segments: string[]) => ({ path: segments.join('/') })),
-  doc: vi.fn((_db, ...segments: string[]) => ({ path: segments.join('/') })),
-  setDoc: setDocMock,
-  getDoc: getDocMock,
-  getDocs: getDocsMock,
-  deleteDoc: vi.fn().mockResolvedValue(undefined),
-  onSnapshot: vi.fn(() => () => {}),
-  query: vi.fn(() => ({})),
-  where: vi.fn(() => ({})),
-}));
-
 import { AuthService } from './auth';
-import { FirestoreService } from './firestore';
+import { FIRESTORE_API, FirestoreService } from './firestore';
 
 describe('FirestoreService', () => {
   let service: FirestoreService;
   let currentUserSignal: ReturnType<typeof signal<{ uid: string; isAnonymous: boolean } | null>>;
+  let getDocMock: ReturnType<typeof vi.fn>;
+  let getDocsMock: ReturnType<typeof vi.fn>;
+  let setDocMock: ReturnType<typeof vi.fn>;
+  let deleteDocMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.clear();
-    vi.clearAllMocks();
-
-    getDocMock.mockResolvedValue({ exists: () => false });
-    getDocsMock.mockResolvedValue({ empty: true, forEach: vi.fn() });
+    getDocMock = vi.fn().mockResolvedValue({ exists: () => false });
+    getDocsMock = vi.fn().mockResolvedValue({ empty: true, forEach: vi.fn() });
+    setDocMock = vi.fn().mockResolvedValue(undefined);
+    deleteDocMock = vi.fn().mockResolvedValue(undefined);
 
     currentUserSignal = signal<{ uid: string; isAnonymous: boolean } | null>(null);
     TestBed.configureTestingModule({
@@ -41,6 +25,21 @@ describe('FirestoreService', () => {
         {
           provide: AuthService,
           useValue: { currentUser: currentUserSignal },
+        },
+        {
+          provide: FIRESTORE_API,
+          useValue: {
+            getFirestore: vi.fn(() => ({})),
+            collection: vi.fn((_db, ...segments: string[]) => ({ path: segments.join('/') })),
+            doc: vi.fn((_db, ...segments: string[]) => ({ path: segments.join('/') })),
+            setDoc: setDocMock,
+            getDoc: getDocMock,
+            getDocs: getDocsMock,
+            deleteDoc: deleteDocMock,
+            onSnapshot: vi.fn(() => () => {}),
+            query: vi.fn(() => ({})),
+            where: vi.fn(() => ({})),
+          },
         },
       ],
     });
@@ -101,5 +100,42 @@ describe('FirestoreService', () => {
       expect.objectContaining({ items: tasks }),
       { merge: true }
     );
+  });
+
+  it('should remove course progress without deleting default courses', async () => {
+    currentUserSignal.set({ uid: 'user-1', isAnonymous: false });
+    TestBed.flushEffects();
+
+    await service.saveProgress('cs50x-2024', '1', true, 8);
+    expect(service.progressMap()['cs50x-2024']).toBeTruthy();
+
+    await service.deleteCourse('cs50x-2024');
+
+    expect(service.progressMap()['cs50x-2024']).toBeUndefined();
+    expect(service.communityCourses().some((c) => c.id === 'cs50x-2024')).toBe(true);
+    expect(deleteDocMock).toHaveBeenCalledWith({ path: 'users/user-1/progress/cs50x-2024' });
+  });
+
+  it('should delete user-created courses from communityCourses and Firestore', async () => {
+    currentUserSignal.set({ uid: 'user-1', isAnonymous: false });
+    TestBed.flushEffects();
+
+    await service.saveCommunityCourse({
+      id: 'course_custom_1',
+      title: 'My Custom Course',
+      description: 'Custom',
+      thumbnailUrl: '',
+      lessons: [],
+      createdBy: 'user-1',
+      isCommunity: true,
+      createdAt: Date.now(),
+    });
+    await service.saveProgress('course_custom_1', '1', true, 1);
+
+    await service.deleteCourse('course_custom_1');
+
+    expect(service.communityCourses().some((c) => c.id === 'course_custom_1')).toBe(false);
+    expect(service.progressMap()['course_custom_1']).toBeUndefined();
+    expect(deleteDocMock).toHaveBeenCalledWith({ path: 'courses/course_custom_1' });
   });
 });

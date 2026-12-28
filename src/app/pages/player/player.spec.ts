@@ -77,6 +77,7 @@ describe('Player', () => {
         {
           provide: AuthService,
           useValue: {
+            currentUser: signal(null),
             getUserInitials: () => 'G',
           },
         },

@@ -1,20 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-
-vi.mock('firebase/auth', () => ({
-  getAuth: vi.fn(() => ({})),
-  GoogleAuthProvider: vi.fn(),
-  onAuthStateChanged: vi.fn((_auth, cb) => {
-    cb(null);
-    return () => {};
-  }),
-  signInWithPopup: vi.fn(),
-  signInAnonymously: vi.fn(),
-  signOut: vi.fn().mockResolvedValue(undefined),
-}));
-
-import { AuthService } from './auth';
+import { AuthService, FIREBASE_AUTH_API } from './auth';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -22,7 +9,23 @@ describe('AuthService', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: FIREBASE_AUTH_API,
+          useValue: {
+            getAuth: vi.fn(() => ({})),
+            GoogleAuthProvider: vi.fn(),
+            onAuthStateChanged: vi.fn((_auth, cb) => {
+              cb(null);
+              return () => {};
+            }),
+            signInWithPopup: vi.fn(),
+            signInAnonymously: vi.fn(),
+            signOut: vi.fn().mockResolvedValue(undefined),
+          },
+        },
+      ],
     });
     service = TestBed.inject(AuthService);
   });

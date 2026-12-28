@@ -63,6 +63,11 @@ export class Dashboard {
     this.firestore.bookmarkCourse(courseId);
   }
 
+  removeFromContinueLearning(event: Event, courseId: string) {
+    event.stopPropagation();
+    this.firestore.removeCourseProgress(courseId);
+  }
+
   isBookmarked(courseId: string): boolean {
     return this.bookmarks().includes(courseId);
   }

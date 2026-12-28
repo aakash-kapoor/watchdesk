@@ -1,4 +1,4 @@
-import { Injectable, effect, signal, untracked } from '@angular/core';
+import { Injectable, InjectionToken, effect, inject, signal, untracked } from '@angular/core';
 import {
   getFirestore,
   collection,
@@ -16,6 +16,22 @@ import { Note } from '../models/note';
 import { Course } from '../models/course';
 import { Task } from '../models/task';
 
+export const FIRESTORE_API = new InjectionToken('FIRESTORE_API', {
+  providedIn: 'root',
+  factory: () => ({
+    getFirestore,
+    collection,
+    doc,
+    setDoc,
+    getDoc,
+    getDocs,
+    deleteDoc,
+    onSnapshot,
+    query,
+    where,
+  }),
+});
+
 export interface CourseProgress {
   completedLessons: string[];
   progressPercent: number;
@@ -25,7 +41,14 @@ export interface CourseProgress {
   providedIn: 'root',
 })
 export class FirestoreService {
-  private db = getFirestore();
+  private static readonly DEFAULT_COURSE_IDS = new Set([
+    'cs50x-2024',
+    'angular-21-mastery',
+    'ts-advanced-patterns',
+  ]);
+
+  private fs = inject(FIRESTORE_API);
+  private db = this.fs.getFirestore();
   private notesUnsubscribe: (() => void) | null = null;
   private tasksUnsubscribe: (() => void) | null = null;
 
@@ -86,8 +109,8 @@ export class FirestoreService {
 
   private async syncUserDataFromFirestore(uid: string) {
     try {
-      const userDocRef = doc(this.db, 'users', uid);
-      const snap = await getDoc(userDocRef);
+      const userDocRef = this.fs.doc(this.db, 'users', uid);
+      const snap = await this.fs.getDoc(userDocRef);
       if (snap.exists()) {
         const data = snap.data();
         if (Array.isArray(data['bookmarks'])) {
@@ -100,8 +123,8 @@ export class FirestoreService {
     }
 
     try {
-      const progressCol = collection(this.db, 'users', uid, 'progress');
-      const progSnap = await getDocs(progressCol);
+      const progressCol = this.fs.collection(this.db, 'users', uid, 'progress');
+      const progSnap = await this.fs.getDocs(progressCol);
       if (!progSnap.empty) {
         const merged: Record<string, CourseProgress> = { ...this.progressMap() };
         progSnap.forEach((d) => {
@@ -140,8 +163,8 @@ export class FirestoreService {
     // Save to Firestore
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const noteDocRef = doc(this.db, 'users', this.uid, 'notes', id);
-        await setDoc(noteDocRef, newNote);
+        const noteDocRef = this.fs.doc(this.db, 'users', this.uid, 'notes', id);
+        await this.fs.setDoc(noteDocRef, newNote);
       } catch (e) {
         console.warn('Failed to save note to Firestore, persisted locally:', e);
       }
@@ -200,9 +223,9 @@ export class FirestoreService {
     // Try listening to Firestore
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const notesCol = collection(this.db, 'users', this.uid, 'notes');
-        const q = query(notesCol, where('videoId', '==', videoId));
-        this.notesUnsubscribe = onSnapshot(
+        const notesCol = this.fs.collection(this.db, 'users', this.uid, 'notes');
+        const q = this.fs.query(notesCol, this.fs.where('videoId', '==', videoId));
+        this.notesUnsubscribe = this.fs.onSnapshot(
           q,
           (snapshot) => {
             if (!snapshot.empty) {
@@ -234,8 +257,8 @@ export class FirestoreService {
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const noteRef = doc(this.db, 'users', this.uid, 'notes', noteId);
-        await deleteDoc(noteRef);
+        const noteRef = this.fs.doc(this.db, 'users', this.uid, 'notes', noteId);
+        await this.fs.deleteDoc(noteRef);
       } catch (e) {
         console.warn('Failed to delete note from Firestore, deleted locally:', e);
       }
@@ -275,8 +298,8 @@ export class FirestoreService {
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const taskDocRef = doc(this.db, 'users', this.uid, 'tasks', videoId);
-        this.tasksUnsubscribe = onSnapshot(
+        const taskDocRef = this.fs.doc(this.db, 'users', this.uid, 'tasks', videoId);
+        this.tasksUnsubscribe = this.fs.onSnapshot(
           taskDocRef,
           (snap) => {
             if (snap.exists()) {
@@ -305,8 +328,8 @@ export class FirestoreService {
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const taskDocRef = doc(this.db, 'users', this.uid, 'tasks', videoId);
-        await setDoc(taskDocRef, { items: list, updatedAt: Date.now() }, { merge: true });
+        const taskDocRef = this.fs.doc(this.db, 'users', this.uid, 'tasks', videoId);
+        await this.fs.setDoc(taskDocRef, { items: list, updatedAt: Date.now() }, { merge: true });
       } catch (e) {
         console.warn('Failed to save tasks to Firestore, persisted locally:', e);
       }
@@ -340,8 +363,8 @@ export class FirestoreService {
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const progressRef = doc(this.db, 'users', this.uid, 'progress', courseId);
-        await setDoc(progressRef, { completedLessons, progressPercent, updatedAt: Date.now() }, { merge: true });
+        const progressRef = this.fs.doc(this.db, 'users', this.uid, 'progress', courseId);
+        await this.fs.setDoc(progressRef, { completedLessons, progressPercent, updatedAt: Date.now() }, { merge: true });
       } catch (e) {
         console.warn('Failed to save progress to Firestore:', e);
       }
@@ -367,8 +390,8 @@ export class FirestoreService {
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
-        const userDocRef = doc(this.db, 'users', this.uid);
-        await setDoc(userDocRef, { bookmarks: updated }, { merge: true });
+        const userDocRef = this.fs.doc(this.db, 'users', this.uid);
+        await this.fs.setDoc(userDocRef, { bookmarks: updated }, { merge: true });
       } catch (e) {
         console.warn('Failed to save bookmark to Firestore:', e);
       }
@@ -380,16 +403,78 @@ export class FirestoreService {
   }
 
   // --- COMMUNITY COURSES ---
+  canDeleteCourse(course: Course): boolean {
+    if (FirestoreService.DEFAULT_COURSE_IDS.has(course.id)) return false;
+    return course.createdBy === this.uid || course.createdBy === 'user' || !course.isCommunity;
+  }
+
   async saveCommunityCourse(course: Course) {
     const updated = [course, ...this.communityCourses().filter((c) => c.id !== course.id)];
     this.communityCourses.set(updated);
 
-    try {
-      const courseRef = doc(this.db, 'courses', course.id);
-      await setDoc(courseRef, course, { merge: true });
-    } catch (e) {
-      console.warn('Failed to save community course to Firestore:', e);
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const courseRef = this.fs.doc(this.db, 'courses', course.id);
+        await this.fs.setDoc(courseRef, course, { merge: true });
+      } catch (e) {
+        console.warn('Failed to save community course to Firestore:', e);
+      }
     }
+  }
+
+  async removeCourseProgress(courseId: string) {
+    const currentMap = { ...this.progressMap() };
+    if (courseId in currentMap) {
+      delete currentMap[courseId];
+      this.progressMap.set(currentMap);
+      localStorage.setItem(`watchdesk_progress_${this.uid}`, JSON.stringify(currentMap));
+    }
+
+    this.clearLastSessionIfMatches(courseId);
+
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const progressRef = this.fs.doc(this.db, 'users', this.uid, 'progress', courseId);
+        await this.fs.deleteDoc(progressRef);
+      } catch (e) {
+        console.warn('Failed to delete course progress from Firestore:', e);
+      }
+    }
+  }
+
+  async deleteCourse(courseId: string) {
+    const target = this.communityCourses().find((c) => c.id === courseId);
+    if (target && !this.canDeleteCourse(target)) {
+      await this.removeCourseProgress(courseId);
+      return;
+    }
+
+    this.communityCourses.update((list) => list.filter((c) => c.id !== courseId));
+    await this.removeCourseProgress(courseId);
+
+    if (this.bookmarks().includes(courseId)) {
+      await this.bookmarkCourse(courseId);
+    }
+
+    if (this.canSyncUser(this.auth.currentUser()) && target?.createdBy === this.uid) {
+      try {
+        const courseRef = this.fs.doc(this.db, 'courses', courseId);
+        await this.fs.deleteDoc(courseRef);
+      } catch (e) {
+        console.warn('Failed to delete course from Firestore:', e);
+      }
+    }
+  }
+
+  private clearLastSessionIfMatches(courseId: string) {
+    const raw = localStorage.getItem('watchdesk_last_session');
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed?.courseId === courseId) {
+        localStorage.removeItem('watchdesk_last_session');
+      }
+    } catch {}
   }
 
   recordCourseStarted(course: Course) {
@@ -471,8 +556,8 @@ export class FirestoreService {
 
     // Fetch any remote community courses
     try {
-      const coursesCol = collection(this.db, 'courses');
-      getDocs(coursesCol).then((snap) => {
+      const coursesCol = this.fs.collection(this.db, 'courses');
+      this.fs.getDocs(coursesCol).then((snap) => {
         if (!snap.empty) {
           const fetched: Course[] = [];
           snap.forEach((d) => fetched.push(d.data() as Course));

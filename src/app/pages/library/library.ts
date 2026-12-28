@@ -57,6 +57,24 @@ export class Library {
     this.firestore.bookmarkCourse(courseId);
   }
 
+  canDeleteCourse(course: Course): boolean {
+    return this.firestore.canDeleteCourse(course);
+  }
+
+  isStarted(courseId: string): boolean {
+    return !!this.firestore.progressMap()[courseId];
+  }
+
+  removeCourse(event: Event, course: Course) {
+    event.stopPropagation();
+    this.firestore.deleteCourse(course.id);
+  }
+
+  resetCourseProgress(event: Event, courseId: string) {
+    event.stopPropagation();
+    this.firestore.removeCourseProgress(courseId);
+  }
+
   openCourse(course: Course) {
     const prog = this.firestore.getProgress(course.id);
     const firstUnfinished = course.lessons.find(

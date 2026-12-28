@@ -314,6 +314,8 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     );
 
     // Register active course in user's library and progress map
+    const ownerUid = this.auth.currentUser()?.uid || 'guest';
+
     if (this.lessons().length > 0) {
       const course: Course = {
         id: this.courseId(),
@@ -321,7 +323,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         description: this.currentVideoDescription() || 'Imported Course',
         thumbnailUrl: `https://i.ytimg.com/vi/${this.lessons()[0]?.videoId || this.currentVideoId()}/hqdefault.jpg`,
         playlistId: this.currentPlaylistId() || undefined,
-        createdBy: 'user',
+        createdBy: ownerUid,
         isCommunity: false,
         createdAt: Date.now(),
         lessons: this.lessons(),
@@ -333,7 +335,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         title: this.courseTitle(),
         description: this.currentVideoDescription() || 'Single Video Study Session',
         thumbnailUrl: `https://i.ytimg.com/vi/${this.currentVideoId()}/hqdefault.jpg`,
-        createdBy: 'user',
+        createdBy: ownerUid,
         isCommunity: false,
         createdAt: Date.now(),
         lessons: [
