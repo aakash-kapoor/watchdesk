@@ -138,4 +138,15 @@ describe('FirestoreService', () => {
     expect(service.progressMap()['course_custom_1']).toBeUndefined();
     expect(deleteDocMock).toHaveBeenCalledWith({ path: 'courses/course_custom_1' });
   });
+
+  it('should update an existing note in place when editing', async () => {
+    await service.saveNote({ id: 'n1', videoId: 'v1', courseId: 'c1', text: 'First', timestamp: 10 });
+    await service.saveNote({ id: 'n2', videoId: 'v1', courseId: 'c1', text: 'Second', timestamp: 20 });
+    await service.saveNote({ id: 'n1', videoId: 'v1', courseId: 'c1', text: 'First edited', timestamp: 10 });
+
+    expect(service.notes().map((n) => ({ id: n.id, text: n.text }))).toEqual([
+      { id: 'n2', text: 'Second' },
+      { id: 'n1', text: 'First edited' },
+    ]);
+  });
 });

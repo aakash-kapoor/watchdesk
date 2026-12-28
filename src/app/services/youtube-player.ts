@@ -40,7 +40,12 @@ export class YoutubePlayer {
     });
   }
 
-  async initPlayer(elementId: string | HTMLElement, videoId: string, autoPlay = false): Promise<void> {
+  async initPlayer(
+    elementId: string | HTMLElement,
+    videoId: string,
+    autoPlay = false,
+    startSeconds = 0
+  ): Promise<void> {
     await this.apiReadyPromise;
 
     return new Promise((resolve) => {
@@ -55,6 +60,8 @@ export class YoutubePlayer {
         this.player = null;
       }
 
+      const start = startSeconds > 0 ? Math.floor(startSeconds) : undefined;
+
       this.player = new window.YT.Player(elementId, {
         videoId,
         playerVars: {
@@ -65,6 +72,7 @@ export class YoutubePlayer {
           playsinline: 1,
           fs: 1,
           iv_load_policy: 3,
+          ...(start ? { start } : {}),
         },
         events: {
           onReady: (event: any) => {
@@ -89,13 +97,22 @@ export class YoutubePlayer {
     });
   }
 
-  loadVideo(videoId: string, autoPlay = true) {
+  loadVideo(videoId: string, autoPlay = true, startSeconds = 0) {
     this.currentVideoId.set(videoId);
     if (this.player && typeof this.player.loadVideoById === 'function') {
+      const start = startSeconds > 0 ? Math.floor(startSeconds) : 0;
       if (autoPlay) {
-        this.player.loadVideoById(videoId);
+        if (start > 0) {
+          this.player.loadVideoById({ videoId, startSeconds: start });
+        } else {
+          this.player.loadVideoById(videoId);
+        }
       } else {
-        this.player.cueVideoById(videoId);
+        if (start > 0 && typeof this.player.cueVideoById === 'function') {
+          this.player.cueVideoById({ videoId, startSeconds: start });
+        } else {
+          this.player.cueVideoById(videoId);
+        }
       }
     }
   }

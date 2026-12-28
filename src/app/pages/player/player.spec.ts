@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
+import { Note } from '../../models/note';
 import { AuthService } from '../../services/auth';
 import { FirestoreService } from '../../services/firestore';
 import { YoutubeApi } from '../../services/youtube-api';
@@ -12,9 +13,23 @@ import { Player } from './player';
 describe('Player', () => {
   let component: Player;
   let fixture: ComponentFixture<Player>;
+  let currentTimeSignal: ReturnType<typeof signal<number>>;
+  let playerStateSignal: ReturnType<typeof signal<number>>;
+  let initPlayerMock: ReturnType<typeof vi.fn>;
+  let saveNoteMock: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     localStorage.clear();
+    localStorage.setItem(
+      'watchdesk_resume_guest',
+      JSON.stringify({ '2w-bZacYy1k': { time: 185, updatedAt: Date.now() } })
+    );
+
+    currentTimeSignal = signal(0);
+    playerStateSignal = signal(-1);
+    initPlayerMock = vi.fn().mockResolvedValue(undefined);
+    saveNoteMock = vi.fn().mockResolvedValue(undefined);
+
     await TestBed.configureTestingModule({
       imports: [Player],
       providers: [
@@ -28,11 +43,12 @@ describe('Player', () => {
         {
           provide: YoutubePlayer,
           useValue: {
-            currentTime: signal(0),
+            currentTime: currentTimeSignal,
             duration: signal(600),
+            playerState: playerStateSignal,
             isPlaying: signal(false),
             playbackRate: signal(1),
-            initPlayer: vi.fn().mockResolvedValue(undefined),
+            initPlayer: initPlayerMock,
             loadVideo: vi.fn(),
             togglePlay: vi.fn(),
             skip: vi.fn(),
@@ -50,7 +66,7 @@ describe('Player', () => {
               title: 'Lecture 4 — Memory',
               duration: '2:17:00',
               thumbnailUrl: '',
-              description: '',
+              description: '00:00 Intro\n12:04 Stack vs Heap',
             }),
             getPlaylistDetails: vi.fn().mockResolvedValue(null),
             getPlaylistItems: vi.fn().mockResolvedValue([]),
@@ -59,7 +75,17 @@ describe('Player', () => {
         {
           provide: FirestoreService,
           useValue: {
-            notes: signal([]),
+            notes: signal<Note[]>([
+              {
+                id: 'n1',
+                videoId: '2w-bZacYy1k',
+                courseId: 'video_2w-bZacYy1k',
+                uid: 'guest',
+                text: 'Original note',
+                timestamp: 120,
+                createdAt: 1000,
+              },
+            ]),
             tasks: signal([]),
             bookmarks: signal([]),
             getNotes: vi.fn(),
@@ -69,7 +95,7 @@ describe('Player', () => {
             getCommunityCourses: () => signal([]),
             recordCourseStarted: vi.fn(),
             saveProgress: vi.fn(),
-            saveNote: vi.fn(),
+            saveNote: saveNoteMock,
             deleteNote: vi.fn(),
             bookmarkCourse: vi.fn(),
           },
@@ -89,8 +115,32 @@ describe('Player', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
+  it('should create and resume from saved playback timestamp', () => {
     expect(component).toBeTruthy();
+    expect(component.resumedFromSeconds()).toBe(185);
+    expect(initPlayerMock).toHaveBeenCalledWith('yt-player-target', '2w-bZacYy1k', true, 185);
+  });
+
+  it('should parse chapters from video description and track active chapter', () => {
+    expect(component.chapters()).toEqual([
+      { timestamp: 0, label: '0:00', title: 'Intro' },
+      { timestamp: 724, label: '12:04', title: 'Stack vs Heap' },
+    ]);
+    currentTimeSignal.set(730);
+    expect(component.activeChapterIndex()).toBe(1);
+  });
+
+  it('should edit an existing note inline and build Markdown export', async () => {
+    const note = component.notes()[0];
+    component.startEditNote(note, new Event('click'));
+    expect(component.editingNoteId()).toBe('n1');
+
+    component.editingNoteText = 'Updated note';
+    await component.saveEditedNote(note);
+
+    expect(saveNoteMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', text: 'Updated note' }));
+    expect(component.editingNoteId()).toBeNull();
+    expect(component.getNotesMarkdown()).toContain('Original note');
   });
 
   it('should format seconds into mm:ss and h:mm:ss', () => {

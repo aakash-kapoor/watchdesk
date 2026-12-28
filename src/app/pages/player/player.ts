@@ -3,9 +3,11 @@ import {
   OnInit,
   OnDestroy,
   AfterViewInit,
+  effect,
   signal,
   computed,
   inject,
+  untracked,
   ElementRef,
   ViewChild,
   HostListener
@@ -22,6 +24,8 @@ import { Note } from '../../models/note';
 import { TranscriptLine } from '../../models/transcript';
 import { Task } from '../../models/task';
 import { Course } from '../../models/course';
+import { VideoChapter, parseChaptersFromDescription } from '../../utils/video-chapters';
+import { buildNotesMarkdown } from '../../utils/notes-markdown';
 
 @Component({
   selector: 'app-player',
@@ -57,8 +61,26 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   readonly transcriptLines = signal<TranscriptLine[]>([]);
   readonly transcriptSearchQuery = signal<string>('');
   newNoteText = '';
+  readonly editingNoteId = signal<string | null>(null);
+  editingNoteText = '';
+  readonly copiedMarkdown = signal<boolean>(false);
+  readonly resumedFromSeconds = signal<number>(0);
   readonly showSpeedMenu = signal<boolean>(false);
   readonly mobileTab = signal<'lessons' | 'player' | 'notes'>('player');
+
+  readonly chapters = computed<VideoChapter[]>(() =>
+    parseChaptersFromDescription(this.currentVideoDescription())
+  );
+
+  readonly activeChapterIndex = computed(() => {
+    const cur = this.currentTime();
+    const list = this.chapters();
+    let idx = -1;
+    for (let i = 0; i < list.length; i++) {
+      if (cur >= list[i].timestamp) idx = i;
+    }
+    return idx;
+  });
 
   readonly filteredTranscriptLines = computed(() => {
     const q = this.transcriptSearchQuery().toLowerCase().trim();
@@ -72,6 +94,18 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   newTaskText = '';
 
   private isPlayerReady = false;
+  private lastSavedResumeTime = 0;
+  private lastLoadedVideoId = '';
+
+  constructor() {
+    effect(() => {
+      const time = this.currentTime();
+      const dur = this.duration();
+      const state = this.player.playerState();
+      const vid = this.currentVideoId();
+      untracked(() => this.handlePlaybackProgress(vid, time, dur, state));
+    });
+  }
 
   // Computed state
   readonly currentTime = this.player.currentTime;
@@ -102,6 +136,13 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   readonly isCourseBookmarked = computed(() => {
     return this.firestore.bookmarks().includes(this.courseId());
   });
+
+  @HostListener('window:beforeunload')
+  handleBeforeUnload() {
+    if (this.isPlayerReady) {
+      this.persistActiveResumeTime();
+    }
+  }
 
   @HostListener('window:keydown', ['$event'])
   handleGlobalShortcuts(event: KeyboardEvent) {
@@ -173,13 +214,21 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    if (this.isPlayerReady) {
+      this.persistActiveResumeTime();
+    }
     this.player.destroy();
   }
 
   private async initIframePlayer() {
     const videoId = this.currentVideoId();
+    const startSeconds = this.getSavedResumeTime(videoId);
+    this.resumedFromSeconds.set(startSeconds);
+    this.lastSavedResumeTime = startSeconds;
+    this.lastLoadedVideoId = videoId;
+
     try {
-      await this.player.initPlayer('yt-player-target', videoId, true);
+      await this.player.initPlayer('yt-player-target', videoId, true, startSeconds);
       this.isPlayerReady = true;
     } catch (e) {
       console.warn('Iframe player init error:', e);
@@ -243,10 +292,20 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private async loadVideo(videoId: string) {
+    if (this.isPlayerReady && this.lastLoadedVideoId && this.lastLoadedVideoId !== videoId) {
+      this.persistActiveResumeTime();
+    }
+
+    this.lastLoadedVideoId = videoId;
     this.currentVideoId.set(videoId);
+    this.editingNoteId.set(null);
     this.transcriptLines.set(this.ytApi.getTranscript(videoId));
     this.firestore.getNotes(videoId);
     this.firestore.getTasks(videoId);
+
+    const startSeconds = this.getSavedResumeTime(videoId);
+    this.resumedFromSeconds.set(startSeconds);
+    this.lastSavedResumeTime = startSeconds;
 
     // Find in existing lessons or fetch fresh video details
     const match = this.lessons().find((l) => l.videoId === videoId);
@@ -270,10 +329,84 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
     // Cue or load in player if already initialized
     if (this.isPlayerReady) {
-      this.player.loadVideo(videoId, true);
+      this.player.loadVideo(videoId, true, startSeconds);
     }
 
     this.saveCurrentSession();
+  }
+
+  restartFromBeginning() {
+    this.seekTo(0);
+    this.saveResumeTime(this.currentVideoId(), 0);
+    this.resumedFromSeconds.set(0);
+    this.lastSavedResumeTime = 0;
+  }
+
+  private handlePlaybackProgress(videoId: string, time: number, duration: number, state: number) {
+    if (!videoId || !this.isPlayerReady) return;
+
+    if (state === 0 || (duration > 15 && time >= duration - 10)) {
+      if (this.lastSavedResumeTime !== 0) {
+        this.saveResumeTime(videoId, 0);
+        this.lastSavedResumeTime = 0;
+      }
+      return;
+    }
+
+    if (time >= 5 && Math.abs(time - this.lastSavedResumeTime) >= 5) {
+      this.saveResumeTime(videoId, time);
+      this.lastSavedResumeTime = time;
+    }
+  }
+
+  private persistActiveResumeTime() {
+    const vid = this.currentVideoId();
+    const time = Math.floor(this.currentTime());
+    const dur = this.duration();
+    if (!vid) return;
+
+    if (dur > 15 && time >= dur - 10) {
+      this.saveResumeTime(vid, 0);
+    } else if (time >= 5) {
+      this.saveResumeTime(vid, time);
+    }
+  }
+
+  private getResumeStorageKey(): string {
+    return `watchdesk_resume_${this.auth.currentUser()?.uid || 'guest'}`;
+  }
+
+  private getSavedResumeTime(videoId: string): number {
+    if (!videoId) return 0;
+    const raw = localStorage.getItem(this.getResumeStorageKey());
+    if (!raw) return 0;
+    try {
+      const map = JSON.parse(raw) as Record<string, { time: number }>;
+      const t = map[videoId]?.time;
+      return typeof t === 'number' && t >= 5 ? Math.floor(t) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  private saveResumeTime(videoId: string, seconds: number) {
+    if (!videoId) return;
+    let map: Record<string, { time: number; updatedAt: number }> = {};
+    const key = this.getResumeStorageKey();
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      try {
+        map = JSON.parse(raw);
+      } catch {}
+    }
+
+    const floored = Math.floor(seconds);
+    if (floored < 5) {
+      delete map[videoId];
+    } else {
+      map[videoId] = { time: floored, updatedAt: Date.now() };
+    }
+    localStorage.setItem(key, JSON.stringify(map));
   }
 
   toggleTask(task: Task) {
@@ -422,7 +555,64 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   async deleteNote(noteId: string, event: Event) {
     event.stopPropagation();
+    if (this.editingNoteId() === noteId) {
+      this.cancelEditNote();
+    }
     await this.firestore.deleteNote(noteId, this.currentVideoId());
+  }
+
+  startEditNote(note: Note, event: Event) {
+    event.stopPropagation();
+    this.editingNoteId.set(note.id);
+    this.editingNoteText = note.text;
+  }
+
+  cancelEditNote() {
+    this.editingNoteId.set(null);
+    this.editingNoteText = '';
+  }
+
+  async saveEditedNote(note: Note) {
+    const text = this.editingNoteText.trim();
+    if (!text) return;
+
+    await this.firestore.saveNote({
+      ...note,
+      text,
+    });
+    this.cancelEditNote();
+  }
+
+  getNotesMarkdown(): string {
+    return buildNotesMarkdown({
+      videoId: this.currentVideoId(),
+      videoTitle: this.currentVideoTitle(),
+      courseTitle: this.courseTitle(),
+      notes: this.notes(),
+    });
+  }
+
+  async copyNotesMarkdown() {
+    if (!this.notes().length) return;
+    await navigator.clipboard.writeText(this.getNotesMarkdown());
+    this.copiedMarkdown.set(true);
+    setTimeout(() => this.copiedMarkdown.set(false), 2000);
+  }
+
+  downloadNotesMarkdown() {
+    if (!this.notes().length) return;
+    const md = this.getNotesMarkdown();
+    const slug = (this.currentVideoTitle() || 'watchdesk-notes')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug || 'watchdesk'}-notes.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   toggleBookmark() {

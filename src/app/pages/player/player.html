@@ -216,6 +216,17 @@
               <span class="text-xs font-mono text-[#9cb1ab] ml-1.5">
                 {{ formatTime(currentTime()) }} / {{ formatTime(duration()) }}
               </span>
+
+              @if (resumedFromSeconds() > 0) {
+                <button
+                  (click)="restartFromBeginning()"
+                  title="Resumed from saved position — click to start from 0:00"
+                  class="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono bg-[#1D9E75]/15 text-[#1D9E75] hover:bg-[#1D9E75]/25 px-2 py-0.5 rounded-full transition-colors">
+                  <i class="ti ti-history text-[11px]"></i>
+                  <span>Resumed {{ formatTime(resumedFromSeconds()) }}</span>
+                  <span class="text-white/50 ml-0.5">• Reset</span>
+                </button>
+              }
             </div>
 
             <!-- Speed Selector -->
@@ -265,8 +276,13 @@
             [class.text-[#1D9E75]]="centerTab() === 'summary'"
             [class.text-[#9cb1ab]]="centerTab() !== 'summary'"
             class="pb-3 border-b-2 border-transparent flex items-center gap-1.5 transition-colors">
-            <i class="ti ti-sparkles text-sm"></i>
-            <span>Summary</span>
+            <i class="ti ti-list-details text-sm"></i>
+            <span>Chapters & Summary</span>
+            @if (chapters().length > 0) {
+              <span class="text-[10px] font-mono bg-[#1D9E75]/20 text-[#1D9E75] px-1.5 py-0.5 rounded-full leading-none">
+                {{ chapters().length }}
+              </span>
+            }
           </button>
         </div>
 
@@ -291,26 +307,60 @@
 
           @if (centerTab() === 'summary') {
             <div class="space-y-4 max-w-2xl">
-              <div>
-                <h4 class="text-xs font-semibold text-white mb-1.5 uppercase tracking-wider text-[#1D9E75]">Key Takeaways</h4>
-                <p class="text-xs text-[#9cb1ab]">
-                  Structured lecture takeaways for <strong class="text-white">{{ currentVideoTitle() }}</strong>.
-                </p>
-              </div>
-              <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5 text-xs text-white/85">
-                <div class="flex items-start gap-2">
-                  <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
-                  <span>Review timestamps in the right-hand transcript to replay specific topics.</span>
+              @if (chapters().length > 0) {
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-[#1D9E75]">Video Chapters</h4>
+                    <span class="text-[11px] text-[#9cb1ab]">{{ chapters().length }} sections • click to seek</span>
+                  </div>
+                  <div class="bg-[#0c1513] border border-white/8 rounded-xl divide-y divide-white/5 overflow-hidden">
+                    @for (chapter of chapters(); track chapter.timestamp; let idx = $index) {
+                      <button
+                        type="button"
+                        (click)="seekTo(chapter.timestamp)"
+                        [class.bg-[#1D9E75]/15]="activeChapterIndex() === idx"
+                        [class.border-l-2]="activeChapterIndex() === idx"
+                        [class.border-[#1D9E75]]="activeChapterIndex() === idx"
+                        class="w-full px-3.5 py-2.5 flex items-center gap-3 text-left hover:bg-white/5 transition-colors">
+                        <span
+                          [class.text-[#1D9E75]]="activeChapterIndex() === idx"
+                          [class.text-[#9cb1ab]]="activeChapterIndex() !== idx"
+                          class="font-mono text-[11px] font-semibold min-w-[46px]">
+                          {{ chapter.label }}
+                        </span>
+                        <span
+                          [class.text-white]="activeChapterIndex() === idx"
+                          [class.text-white/80]="activeChapterIndex() !== idx"
+                          class="text-xs font-medium flex-1 truncate">
+                          {{ chapter.title }}
+                        </span>
+                        <i class="ti ti-player-play text-[11px] text-[#1D9E75] opacity-70"></i>
+                      </button>
+                    }
+                  </div>
                 </div>
-                <div class="flex items-start gap-2">
-                  <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
-                  <span>Record insights as you watch; all notes are saved with one-click seekable timestamps.</span>
+              } @else {
+                <div>
+                  <h4 class="text-xs font-semibold mb-1.5 uppercase tracking-wider text-[#1D9E75]">Study Workflow</h4>
+                  <p class="text-xs text-[#9cb1ab] mb-3">
+                    No timestamped chapters were listed in the description for <strong class="text-white">{{ currentVideoTitle() }}</strong>.
+                  </p>
+                  <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5 text-xs text-white/85">
+                    <div class="flex items-start gap-2">
+                      <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                      <span>Review timestamps in the right-hand transcript to replay specific topics.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                      <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                      <span>Record insights as you watch; all notes are saved with one-click seekable timestamps.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                      <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                      <span>Mark action items in the to-do list to test your understanding after the session.</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="flex items-start gap-2">
-                  <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
-                  <span>Mark action items in the to-do list to test your understanding after the session.</span>
-                </div>
-              </div>
+              }
             </div>
           }
         </div>
@@ -374,8 +424,31 @@
 
             <!-- Notes List Section -->
             <div>
-              <div class="text-[10px] font-semibold text-[#9cb1ab] uppercase tracking-wider mb-2">
-                This Video ({{ notes().length }} notes)
+              <div class="flex items-center justify-between mb-2">
+                <div class="text-[10px] font-semibold text-[#9cb1ab] uppercase tracking-wider">
+                  This Video ({{ notes().length }} notes)
+                </div>
+
+                @if (notes().length > 0) {
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="copyNotesMarkdown()"
+                      title="Copy notes as Markdown"
+                      class="text-[10px] px-2 py-0.5 rounded bg-[#0c1513] border border-white/10 text-[#9cb1ab] hover:text-white hover:border-[#1D9E75]/50 flex items-center gap-1 transition-colors">
+                      <i [class]="copiedMarkdown() ? 'ti ti-check text-[#1D9E75]' : 'ti ti-copy'" class="text-[11px]"></i>
+                      <span>{{ copiedMarkdown() ? 'Copied' : 'Copy MD' }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="downloadNotesMarkdown()"
+                      title="Download notes as .md"
+                      class="text-[10px] px-2 py-0.5 rounded bg-[#0c1513] border border-white/10 text-[#9cb1ab] hover:text-white hover:border-[#1D9E75]/50 flex items-center gap-1 transition-colors">
+                      <i class="ti ti-download text-[11px]"></i>
+                      <span>.md</span>
+                    </button>
+                  </div>
+                }
               </div>
 
               <div class="space-y-2">
@@ -388,16 +461,52 @@
                         <i class="ti ti-player-play text-[9px]"></i>
                         <span>{{ formatTime(note.timestamp) }}</span>
                       </button>
-                      <button
-                        (click)="deleteNote(note.id, $event)"
-                        class="text-white/30 hover:text-rose-400 p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="Delete note">
-                        <i class="ti ti-trash text-[10px]"></i>
-                      </button>
+                      <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          (click)="startEditNote(note, $event)"
+                          class="text-white/40 hover:text-[#1D9E75] p-0.5"
+                          title="Edit note">
+                          <i class="ti ti-pencil text-[11px]"></i>
+                        </button>
+                        <button
+                          (click)="deleteNote(note.id, $event)"
+                          class="text-white/40 hover:text-rose-400 p-0.5"
+                          title="Delete note">
+                          <i class="ti ti-trash text-[11px]"></i>
+                        </button>
+                      </div>
                     </div>
-                    <p class="text-xs text-white/85 leading-relaxed break-words">
-                      {{ note.text }}
-                    </p>
+
+                    @if (editingNoteId() === note.id) {
+                      <div class="space-y-1.5 mt-1.5">
+                        <textarea
+                          [(ngModel)]="editingNoteText"
+                          (keydown.enter)="$event.preventDefault(); saveEditedNote(note)"
+                          (keydown.escape)="cancelEditNote()"
+                          rows="3"
+                          class="w-full bg-[#121e1a] border border-[#1D9E75]/60 rounded-lg p-2 text-xs text-white focus:outline-none resize-none leading-relaxed">
+                        </textarea>
+                        <div class="flex items-center justify-end gap-1.5 text-[10px]">
+                          <button
+                            type="button"
+                            (click)="cancelEditNote()"
+                            class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            (click)="saveEditedNote(note)"
+                            [disabled]="!editingNoteText.trim()"
+                            class="px-2.5 py-1 rounded bg-[#1D9E75] hover:bg-[#0F6E56] disabled:opacity-40 text-white font-semibold transition-colors">
+                            Save
+                          </button>
+                        </div>
+                      </div>
+                    } @else {
+                      <p class="text-xs text-white/85 leading-relaxed break-words">
+                        {{ note.text }}
+                      </p>
+                    }
                   </div>
                 }
 

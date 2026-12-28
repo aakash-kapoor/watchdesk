@@ -155,8 +155,11 @@ export class FirestoreService {
       createdAt: note.createdAt || Date.now(),
     };
 
-    // Update signal immediately for instant UI response
-    const updated = [newNote, ...this.notes().filter((n) => n.id !== id)];
+    // Update signal immediately for instant UI response (preserve position when editing)
+    const exists = this.notes().some((n) => n.id === id);
+    const updated = exists
+      ? this.notes().map((n) => (n.id === id ? newNote : n))
+      : [newNote, ...this.notes()];
     this.notes.set(updated);
     this.saveNotesToStorage(newNote.videoId, updated);
 
