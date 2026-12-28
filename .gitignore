@@ -42,3 +42,14 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Environment files
+src/environments/environment.ts
+src/environments/environment.development.ts
+src/environments/environment.production.ts
+src/environments/environment.*.ts
+!src/environments/environment.example.ts
+
+# Archives
+*.zip
+

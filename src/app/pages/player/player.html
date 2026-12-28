@@ -1,0 +1,583 @@
+<div class="h-screen w-screen flex flex-col bg-[#060c0a] text-[#f1f5f3] overflow-hidden select-none font-sans">
+  <!-- Topbar (Focus Room Proportions: 64px height with centered search & progress indicator) -->
+  <header class="h-16 bg-[#121e1a] border-b border-white/8 px-4 md:px-6 flex items-center justify-between flex-shrink-0 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+      <a routerLink="/dashboard" class="flex items-center gap-2.5 flex-shrink-0 group" title="Return to Dashboard">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#1D9E75] group-hover:scale-125 transition-transform shadow-[0_0_8px_rgba(29,158,117,0.5)]"></span>
+        <span class="font-bold text-sm tracking-tight text-white">WatchDesk</span>
+      </a>
+
+      <div class="w-[1px] h-5 bg-white/10 mx-1 hidden sm:block"></div>
+
+      <!-- Course pill breadcrumb -->
+      <div class="hidden sm:flex items-center gap-2 bg-[#0c1513] border border-white/8 rounded-full px-3.5 py-1 text-xs text-[#9cb1ab] truncate max-w-xs md:max-w-sm">
+        <i class="ti ti-school text-[#1D9E75] text-xs flex-shrink-0"></i>
+        <span class="truncate text-white/90 font-medium">{{ courseTitle() }}</span>
+      </div>
+    </div>
+
+    <!-- Centered Search Pill (Focus Room Style) -->
+    <form (ngSubmit)="onSearchSubmit()" class="hidden md:flex items-center bg-[#0c1513] border border-white/10 rounded-full px-3.5 py-1.5 w-60 lg:w-72 focus-within:border-[#1D9E75] focus-within:w-80 transition-all shadow-inner">
+      <i class="ti ti-search text-xs text-white/40 mr-2 flex-shrink-0"></i>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        name="topbarSearch"
+        placeholder="Search courses..."
+        class="bg-transparent border-none outline-none text-xs text-white placeholder:text-white/30 flex-1 focus:ring-0 p-0" />
+    </form>
+
+    <!-- Mobile view tabs switch -->
+    <div class="flex sm:hidden items-center bg-[#0c1513] border border-white/8 rounded-lg p-0.5 text-[11px]">
+      @if (!isSingleVideoMode()) {
+        <button
+          (click)="mobileTab.set('lessons')"
+          [class.bg-white-10]="mobileTab() === 'lessons'"
+          [class.text-white]="mobileTab() === 'lessons'"
+          class="px-2 py-1 rounded text-[#9cb1ab]">
+          Lessons
+        </button>
+      }
+      <button
+        (click)="mobileTab.set('player')"
+        [class.bg-white-10]="mobileTab() === 'player'"
+        [class.text-white]="mobileTab() === 'player'"
+        class="px-2 py-1 rounded text-[#9cb1ab]">
+        Video
+      </button>
+      <button
+        (click)="mobileTab.set('notes')"
+        [class.bg-white-10]="mobileTab() === 'notes'"
+        [class.text-white]="mobileTab() === 'notes'"
+        class="px-2 py-1 rounded text-[#9cb1ab]">
+        Tools
+      </button>
+    </div>
+
+    <!-- Right Actions & Learning Progress (Focus Room Style) -->
+    <div class="flex items-center gap-3 flex-shrink-0">
+      <!-- Course Progress Pill -->
+      <div class="hidden sm:flex items-center gap-2.5 bg-[#0c1513] border border-white/8 rounded-full px-3.5 py-1.5 text-xs text-[#9cb1ab]">
+        <span class="text-[11px] font-medium text-white/80">
+          {{ completedLessonsCount() }}/{{ lessons().length }} learning items
+        </span>
+        <div class="w-16 md:w-24 h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div class="h-full bg-[#1D9E75] rounded-full transition-all duration-300" [style.width.%]="progressPercent()"></div>
+        </div>
+        <span class="font-mono text-[10px] text-[#1D9E75] font-semibold">{{ progressPercent() }}%</span>
+      </div>
+
+      <button
+        (click)="toggleBookmark()"
+        [title]="isCourseBookmarked() ? 'Remove Bookmark' : 'Bookmark Course'"
+        class="w-8 h-8 rounded-lg hover:bg-white/8 text-[#9cb1ab] hover:text-[#1D9E75] flex items-center justify-center transition-colors">
+        <i [class]="isCourseBookmarked() ? 'ti ti-bookmark-filled text-[#1D9E75]' : 'ti ti-bookmark'" class="text-base"></i>
+      </button>
+
+      <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center ml-1 shadow-sm">
+        {{ getUserInitials() }}
+      </div>
+    </div>
+  </header>
+
+  <!-- Three-Panel Body -->
+  <div class="flex flex-1 overflow-hidden relative">
+    
+    <!-- LEFT PANEL: Course Content & Lessons (Wider 320px Focus Room Proportions) -->
+    @if (!isSingleVideoMode()) {
+      <aside
+        [class.hidden]="mobileTab() !== 'lessons'"
+        class="w-full sm:w-[300px] lg:w-[320px] flex-shrink-0 border-r border-white/8 bg-[#121e1a] flex flex-col sm:flex">
+        <!-- Sidebar Header -->
+        <div class="p-4 border-b border-white/8">
+          <span class="text-[10px] font-semibold text-[#1D9E75] uppercase tracking-wider block mb-1">
+            Course Content
+          </span>
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">{{ lessons().length }} lessons</h3>
+            <span class="text-[#9cb1ab] font-mono text-[11px]">{{ completedLessonsCount() }} completed</span>
+          </div>
+          <!-- Progress Bar -->
+          <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2.5">
+            <div
+              class="h-full bg-[#1D9E75] rounded-full transition-all duration-300"
+              [style.width.%]="progressPercent()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Lesson List -->
+        <div class="flex-1 overflow-y-auto divide-y divide-white/5">
+          @for (lesson of lessons(); track lesson.id; let idx = $index) {
+            <div
+              (click)="selectLesson(lesson)"
+              [class.bg-[#1D9E75]/10]="activeLessonId() === lesson.id"
+              [class.border-l-2]="activeLessonId() === lesson.id"
+              [class.border-[#1D9E75]]="activeLessonId() === lesson.id"
+              class="p-3.5 flex items-start gap-3 cursor-pointer hover:bg-white/5 transition-colors group">
+              
+              <!-- Circular Lesson Index / Completion Check (Focus Room Style) -->
+              <button
+                (click)="toggleLessonCompletion(lesson, $event)"
+                [class.bg-[#1D9E75]]="lesson.completed"
+                [class.text-white]="lesson.completed"
+                [class.bg-[#1D9E75]/20]="!lesson.completed && activeLessonId() === lesson.id"
+                [class.text-[#1D9E75]]="!lesson.completed && activeLessonId() === lesson.id"
+                [class.ring-1]="activeLessonId() === lesson.id"
+                [class.ring-[#1D9E75]]="activeLessonId() === lesson.id"
+                [class.bg-white-5]="!lesson.completed && activeLessonId() !== lesson.id"
+                [class.text-[#9cb1ab]]="!lesson.completed && activeLessonId() !== lesson.id"
+                class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 mt-0.5 transition-all"
+                [title]="lesson.completed ? 'Mark incomplete' : 'Mark complete'">
+                @if (lesson.completed) {
+                  <i class="ti ti-check text-xs"></i>
+                } @else {
+                  <span>{{ idx + 1 }}</span>
+                }
+              </button>
+
+              <!-- Lesson Details -->
+              <div class="flex-1 min-w-0">
+                <span class="text-[10px] text-[#9cb1ab] font-medium block">
+                  Lesson {{ idx + 1 }}
+                </span>
+                <p
+                  [class.text-white]="activeLessonId() === lesson.id"
+                  [class.text-white/80]="activeLessonId() !== lesson.id"
+                  class="text-xs font-medium leading-snug line-clamp-2 mt-0.5 group-hover:text-white transition-colors">
+                  {{ lesson.title }}
+                </p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-[10px] font-mono text-[#647b74]">
+                    {{ lesson.duration }}
+                  </span>
+                  @if (lesson.completed) {
+                    <span class="text-[9px] text-[#1D9E75] font-semibold uppercase tracking-wider">Completed</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </aside>
+    }
+
+    <!-- CENTER PANEL: YouTube Player + Anchor Title + Overview/Summary Tabs (Naturally Scrollable) -->
+    <main
+      [class.hidden]="mobileTab() !== 'player'"
+      class="flex-1 flex flex-col min-w-0 bg-[#060c0a] overflow-y-auto sm:flex">
+      
+      <div class="p-4 md:p-6 max-w-5xl w-full mx-auto flex flex-col flex-1">
+        <!-- Player Media Card -->
+        <div class="rounded-t-xl overflow-hidden bg-black aspect-video w-full shadow-2xl border-t border-x border-white/10 relative flex-shrink-0">
+          <!-- YouTube IFrame container -->
+          <div id="yt-player-target" class="w-full h-full"></div>
+        </div>
+
+        <!-- Custom Playback Controls Bar -->
+        <div class="px-4 py-3 bg-[#121e1a] border border-white/10 rounded-b-xl flex-shrink-0 mb-6 shadow-md">
+          <!-- Scrubber Bar -->
+          <div
+            #scrubberEl
+            (click)="onScrubberClick($event)"
+            class="h-1.5 bg-white/10 hover:h-2 rounded-full mb-2.5 cursor-pointer relative transition-all group">
+            <div
+              class="h-full bg-[#1D9E75] rounded-full relative"
+              [style.width.%]="scrubberPercent()">
+              <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#1D9E75] border-2 border-[#121e1a] shadow-sm transform scale-0 group-hover:scale-100 transition-transform"></div>
+            </div>
+          </div>
+
+          <!-- Controls Row -->
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-3">
+              <button
+                (click)="skip(-10)"
+                class="text-[#9cb1ab] hover:text-white transition-colors"
+                title="Rewind 10s">
+                <i class="ti ti-rotate-2 text-base"></i>
+              </button>
+
+              <button
+                (click)="togglePlay()"
+                class="w-8 h-8 rounded-full bg-[#1D9E75] hover:bg-[#0F6E56] text-white flex items-center justify-center transition-colors shadow-sm"
+                [title]="isPlaying() ? 'Pause' : 'Play'">
+                <i [class]="isPlaying() ? 'ti ti-player-pause' : 'ti ti-player-play'" class="text-sm"></i>
+              </button>
+
+              <button
+                (click)="skip(10)"
+                class="text-[#9cb1ab] hover:text-white transition-colors"
+                title="Forward 10s">
+                <i class="ti ti-rotate-clockwise-2 text-base"></i>
+              </button>
+
+              <!-- Time Display -->
+              <span class="text-xs font-mono text-[#9cb1ab] ml-1.5">
+                {{ formatTime(currentTime()) }} / {{ formatTime(duration()) }}
+              </span>
+            </div>
+
+            <!-- Speed Selector -->
+            <div class="flex items-center gap-2 relative">
+              <button
+                (click)="showSpeedMenu.set(!showSpeedMenu())"
+                class="text-xs text-[#9cb1ab] hover:text-white bg-[#0c1513] border border-white/10 rounded-md px-2.5 py-1 font-mono flex items-center gap-1 transition-colors">
+                <span>{{ playbackRate() }}×</span>
+                <i class="ti ti-chevron-down text-[10px]"></i>
+              </button>
+
+              @if (showSpeedMenu()) {
+                <div class="absolute bottom-8 right-0 bg-[#0c1513] border border-white/10 rounded-lg p-1 shadow-xl flex flex-col gap-0.5 z-40 text-xs">
+                  @for (rate of [0.75, 1, 1.25, 1.5, 1.75, 2]; track rate) {
+                    <button
+                      (click)="setSpeed(rate)"
+                      [class.text-[#1D9E75]]="playbackRate() === rate"
+                      class="px-3 py-1 rounded hover:bg-white/5 text-left font-mono">
+                      {{ rate }}×
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Video Heading (Focus Room Prominent Anchor) -->
+        <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight leading-snug mb-4">
+          {{ currentVideoTitle() }}
+        </h1>
+
+        <!-- Center Tabs: Overview vs Summary -->
+        <div class="flex items-center gap-4 border-b border-white/10 mb-4 text-xs font-medium">
+          <button
+            (click)="centerTab.set('overview')"
+            [class.border-[#1D9E75]]="centerTab() === 'overview'"
+            [class.text-[#1D9E75]]="centerTab() === 'overview'"
+            [class.text-[#9cb1ab]]="centerTab() !== 'overview'"
+            class="pb-3 border-b-2 border-transparent flex items-center gap-1.5 transition-colors">
+            <i class="ti ti-book-2 text-sm"></i>
+            <span>Overview</span>
+          </button>
+          <button
+            (click)="centerTab.set('summary')"
+            [class.border-[#1D9E75]]="centerTab() === 'summary'"
+            [class.text-[#1D9E75]]="centerTab() === 'summary'"
+            [class.text-[#9cb1ab]]="centerTab() !== 'summary'"
+            class="pb-3 border-b-2 border-transparent flex items-center gap-1.5 transition-colors">
+            <i class="ti ti-sparkles text-sm"></i>
+            <span>Summary</span>
+          </button>
+        </div>
+
+        <!-- Tab Body -->
+        <div class="flex-1 leading-relaxed">
+          @if (centerTab() === 'overview') {
+            <div class="space-y-3">
+              <span class="text-[10px] font-semibold text-[#1D9E75] uppercase tracking-wider block">Current Lesson</span>
+              @if (currentVideoDescription()) {
+                <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl">
+                  <p class="text-xs text-[#9cb1ab] whitespace-pre-line leading-relaxed">
+                    {{ currentVideoDescription() }}
+                  </p>
+                </div>
+              } @else {
+                <p class="text-xs text-[#9cb1ab]">
+                  Distraction-free learning for <strong class="text-white">{{ currentVideoTitle() }}</strong>. Follow along with key points and capture notes in the learning tools panel on the right.
+                </p>
+              }
+            </div>
+          }
+
+          @if (centerTab() === 'summary') {
+            <div class="space-y-4 max-w-2xl">
+              <div>
+                <h4 class="text-xs font-semibold text-white mb-1.5 uppercase tracking-wider text-[#1D9E75]">Key Takeaways</h4>
+                <p class="text-xs text-[#9cb1ab]">
+                  Structured lecture takeaways for <strong class="text-white">{{ currentVideoTitle() }}</strong>.
+                </p>
+              </div>
+              <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5 text-xs text-white/85">
+                <div class="flex items-start gap-2">
+                  <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                  <span>Review timestamps in the right-hand transcript to replay specific topics.</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                  <span>Record insights as you watch; all notes are saved with one-click seekable timestamps.</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i class="ti ti-point text-[#1D9E75] mt-0.5"></i>
+                  <span>Mark action items in the to-do list to test your understanding after the session.</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: Learning Tools with Focus Room Rail (360px Proportions) -->
+    <aside
+      [class.hidden]="mobileTab() !== 'notes'"
+      class="w-full sm:w-[350px] lg:w-[380px] flex-shrink-0 border-l border-white/8 bg-[#121e1a] flex flex-row sm:flex relative">
+      
+      <!-- Main Learning Tool Content -->
+      <div class="flex-1 flex flex-col min-w-0 h-full">
+        <!-- Tools Header -->
+        <div class="p-4 border-b border-white/8 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-semibold text-[#1D9E75] uppercase tracking-wider block mb-0.5">
+              Learning Tools
+            </span>
+            <h3 class="text-sm font-bold text-white capitalize">
+              {{ rightToolTab() === 'tasks' ? 'To-Do' : rightToolTab() }}
+            </h3>
+          </div>
+          <button
+            (click)="toggleRightSidebar()"
+            class="text-[#9cb1ab] hover:text-white p-1 rounded transition-colors hidden lg:block"
+            title="Collapse tools">
+            <i class="ti ti-layout-sidebar-right-collapse text-base"></i>
+          </button>
+        </div>
+
+        <!-- Tool Body -->
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+          
+          <!-- NOTES TOOL -->
+          @if (rightToolTab() === 'notes') {
+            <!-- Note Form (Focus Room Prominent Style) -->
+            <div class="p-3 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="bg-[#1D9E75]/20 text-[#1D9E75] font-mono text-[11px] font-semibold px-2 py-0.5 rounded">
+                  {{ formatTime(currentTime()) }}
+                </span>
+                <span class="text-[11px] text-[#9cb1ab]">Current video time</span>
+              </div>
+              <textarea
+                [(ngModel)]="newNoteText"
+                (keydown.enter)="$event.preventDefault(); addNote()"
+                rows="3"
+                placeholder="What do you want to remember from this moment?..."
+                class="w-full bg-[#121e1a] border border-white/10 rounded-lg p-2.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75] resize-none leading-relaxed">
+              </textarea>
+              <button
+                (click)="addNote()"
+                [disabled]="!newNoteText.trim()"
+                class="w-full py-2 bg-[#1D9E75] hover:bg-[#0F6E56] disabled:opacity-40 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm">
+                <i class="ti ti-plus text-xs"></i>
+                <span>Save at {{ formatTime(currentTime()) }}</span>
+              </button>
+            </div>
+
+            <!-- Notes List Section -->
+            <div>
+              <div class="text-[10px] font-semibold text-[#9cb1ab] uppercase tracking-wider mb-2">
+                This Video ({{ notes().length }} notes)
+              </div>
+
+              <div class="space-y-2">
+                @for (note of notes(); track note.id) {
+                  <div class="p-2.5 bg-[#0c1513] border border-white/8 rounded-lg hover:border-[#1D9E75]/30 transition-all group">
+                    <div class="flex items-center justify-between mb-1">
+                      <button
+                        (click)="seekTo(note.timestamp)"
+                        class="text-[10px] font-mono font-medium text-[#1D9E75] hover:underline flex items-center gap-1">
+                        <i class="ti ti-player-play text-[9px]"></i>
+                        <span>{{ formatTime(note.timestamp) }}</span>
+                      </button>
+                      <button
+                        (click)="deleteNote(note.id, $event)"
+                        class="text-white/30 hover:text-rose-400 p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Delete note">
+                        <i class="ti ti-trash text-[10px]"></i>
+                      </button>
+                    </div>
+                    <p class="text-xs text-white/85 leading-relaxed break-words">
+                      {{ note.text }}
+                    </p>
+                  </div>
+                }
+
+                @if (notes().length === 0) {
+                  <div class="text-center py-8 px-4 bg-[#0c1513] border border-white/5 rounded-xl text-[#647b74] text-xs">
+                    <i class="ti ti-notes text-xl mb-1.5 text-[#1D9E75] block"></i>
+                    Play the video, pause at an important moment, and save your first timestamped note.
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- TRANSCRIPT TOOL -->
+          @if (rightToolTab() === 'transcript') {
+            <div class="space-y-2">
+              @if (transcriptLines().length > 0) {
+                <!-- Search in Transcript Input -->
+                <div class="relative">
+                  <i class="ti ti-search absolute left-2.5 top-2 text-xs text-white/40"></i>
+                  <input
+                    [ngModel]="transcriptSearchQuery()"
+                    (ngModelChange)="transcriptSearchQuery.set($event)"
+                    type="text"
+                    placeholder="Search spoken words in transcript..."
+                    class="w-full bg-[#0c1513] border border-white/10 rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75] transition-colors"
+                  />
+                  @if (transcriptSearchQuery()) {
+                    <button
+                      (click)="transcriptSearchQuery.set('')"
+                      class="absolute right-2.5 top-1.5 text-white/40 hover:text-white text-xs">
+                      <i class="ti ti-x"></i>
+                    </button>
+                  }
+                </div>
+              }
+
+              <div class="space-y-1">
+                @for (line of filteredTranscriptLines(); track line.start) {
+                  <div
+                    (click)="seekTo(line.start)"
+                    [class.bg-[#1D9E75]/20]="isLineActive(line)"
+                    [class.border-l-2]="isLineActive(line)"
+                    [class.border-[#1D9E75]]="isLineActive(line)"
+                    [class.hover:bg-white/5]="!isLineActive(line)"
+                    class="flex items-start gap-2.5 p-2 rounded cursor-pointer transition-colors">
+                    <span
+                      [class.text-[#1D9E75]]="isLineActive(line)"
+                      [class.font-bold]="isLineActive(line)"
+                      [class.text-[#9cb1ab]]="!isLineActive(line)"
+                      class="font-mono text-[10px] min-w-[34px] pt-0.5">
+                      {{ formatTime(line.start) }}
+                    </span>
+                    <p
+                      [class.text-white]="isLineActive(line)"
+                      [class.text-white/70]="!isLineActive(line)"
+                      class="text-xs leading-relaxed flex-1">
+                      {{ line.text }}
+                    </p>
+                  </div>
+                }
+
+                @if (filteredTranscriptLines().length === 0 && transcriptLines().length > 0) {
+                  <div class="text-center py-6 px-3 text-[#9cb1ab] text-xs">
+                    <p>No spoken lines matching "<strong class="text-white">{{ transcriptSearchQuery() }}</strong>"</p>
+                    <button
+                      (click)="transcriptSearchQuery.set('')"
+                      class="text-xs text-[#1D9E75] hover:underline mt-1">
+                      Clear search
+                    </button>
+                  </div>
+                }
+
+                @if (transcriptLines().length === 0) {
+                  <div class="text-center py-10 px-4 text-[#9cb1ab] max-w-xs mx-auto">
+                    <div class="w-10 h-10 rounded-full bg-white/5 mx-auto flex items-center justify-center mb-2.5 text-[#1D9E75]">
+                      <i class="ti ti-file-text text-xl"></i>
+                    </div>
+                    <h4 class="text-xs font-semibold text-white mb-1">Transcript Unavailable</h4>
+                    <p class="text-[11px] text-[#647b74] leading-relaxed">
+                      Closed captions are not published for this video via public API. You can take timestamped notes on the Notes tab as you watch.
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- TO-DO TOOL -->
+          @if (rightToolTab() === 'tasks') {
+            <div class="space-y-3">
+              <!-- Add Task Input -->
+              <div class="flex items-center gap-2">
+                <input
+                  [(ngModel)]="newTaskText"
+                  (keydown.enter)="addTask()"
+                  type="text"
+                  placeholder="Add a study goal or action item..."
+                  class="flex-1 bg-[#0c1513] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75]" />
+                <button
+                  (click)="addTask()"
+                  [disabled]="!newTaskText.trim()"
+                  class="px-3 py-1.5 bg-[#1D9E75] hover:bg-[#0F6E56] disabled:opacity-40 text-white rounded-lg text-xs font-medium transition-colors">
+                  Add
+                </button>
+              </div>
+
+              <!-- Tasks List -->
+              <div class="space-y-1.5">
+                @for (task of tasks(); track task.id) {
+                  <div class="flex items-center justify-between p-2.5 bg-[#0c1513] border border-white/8 rounded-lg group hover:border-[#1D9E75]/30 transition-colors">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                      <input
+                        type="checkbox"
+                        [checked]="task.completed"
+                        (change)="toggleTask(task)"
+                        class="rounded border-white/20 text-[#1D9E75] focus:ring-0" />
+                      <span [class.line-through]="task.completed" [class.text-white/40]="task.completed" class="text-xs text-white/80 truncate">
+                        {{ task.text }}
+                      </span>
+                    </label>
+                    <button
+                      (click)="deleteTask(task.id, $event)"
+                      class="text-white/30 hover:text-rose-400 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Delete task">
+                      <i class="ti ti-trash text-xs"></i>
+                    </button>
+                  </div>
+                }
+
+                @if (tasks().length === 0) {
+                  <div class="text-center py-8 text-[#647b74] text-xs">
+                    <i class="ti ti-checkbox text-xl mb-1 text-[#1D9E75] block"></i>
+                    No action items yet. Add tasks or study goals above!
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+        </div>
+      </div>
+
+      <!-- Vertical Tool Switcher Rail (Focus Room Style) -->
+      <div class="w-14 flex-shrink-0 border-l border-white/8 bg-[#0c1513] flex flex-col items-center py-4 gap-2">
+        <button
+          (click)="rightToolTab.set('transcript')"
+          [class.text-[#1D9E75]]="rightToolTab() === 'transcript'"
+          [class.bg-white-10]="rightToolTab() === 'transcript'"
+          [class.text-[#9cb1ab]]="rightToolTab() !== 'transcript'"
+          class="w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-white/5 transition-colors group"
+          title="Transcript">
+          <i class="ti ti-file-text text-base"></i>
+          <span class="text-[9px] font-medium leading-none">Transcript</span>
+        </button>
+
+        <button
+          (click)="rightToolTab.set('notes')"
+          [class.text-[#1D9E75]]="rightToolTab() === 'notes'"
+          [class.bg-white-10]="rightToolTab() === 'notes'"
+          [class.text-[#9cb1ab]]="rightToolTab() !== 'notes'"
+          class="w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-white/5 transition-colors group"
+          title="Notes">
+          <i class="ti ti-notes text-base"></i>
+          <span class="text-[9px] font-medium leading-none">Notes</span>
+        </button>
+
+        <button
+          (click)="rightToolTab.set('tasks')"
+          [class.text-[#1D9E75]]="rightToolTab() === 'tasks'"
+          [class.bg-white-10]="rightToolTab() === 'tasks'"
+          [class.text-[#9cb1ab]]="rightToolTab() !== 'tasks'"
+          class="w-10 h-14 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-white/5 transition-colors group"
+          title="To-do">
+          <i class="ti ti-checkbox text-base"></i>
+          <span class="text-[9px] font-medium leading-none">To-do</span>
+        </button>
+      </div>
+
+    </aside>
+
+  </div>
+</div>

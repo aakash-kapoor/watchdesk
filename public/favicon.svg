@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <!-- Background & Shadow Gradients -->
+    <radialGradient id="bg-glow" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#0a261e" />
+      <stop offset="60%" stop-color="#06120e" />
+      <stop offset="100%" stop-color="#020605" />
+    </radialGradient>
+
+    <!-- Neon Mint Glowing Strokes -->
+    <linearGradient id="neon-mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7bf9cb" />
+      <stop offset="50%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+
+    <!-- Dark Book Page Gradients -->
+    <linearGradient id="page-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#134335" />
+      <stop offset="100%" stop-color="#071a14" />
+    </linearGradient>
+
+    <linearGradient id="page-mid" x1="0%" y1="0%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#1b5644" />
+      <stop offset="100%" stop-color="#0c261e" />
+    </linearGradient>
+
+    <linearGradient id="page-front-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a7a62" />
+      <stop offset="100%" stop-color="#113e31" />
+    </linearGradient>
+
+    <linearGradient id="page-front-r" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2a7a62" />
+      <stop offset="100%" stop-color="#113e31" />
+    </linearGradient>
+
+    <linearGradient id="play-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#86efac" />
+      <stop offset="50%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <!-- Soft Bloom Filter -->
+    <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Dark Obsidian Squircle Container -->
+  <rect width="128" height="128" rx="28" fill="url(#bg-glow)" />
+  <rect x="1.5" y="1.5" width="125" height="125" rx="26.5" stroke="#1D9E75" stroke-opacity="0.3" stroke-width="2" />
+
+  <!-- MONITOR STAND & PEDESTAL -->
+  <!-- Flared Neck -->
+  <path d="M57 94 C57 94 56 102 50 106 C60 105 68 105 78 106 C72 102 71 94 71 94 Z" fill="#09211a" stroke="url(#neon-mint)" stroke-width="3" stroke-linejoin="round" />
+  <!-- Pedestal Foot Outline -->
+  <path d="M43 107 C54 105 74 105 85 107 C86 108.5 83 111 78 111 C64 111 50 111 43 107 Z" fill="#0c2a21" stroke="url(#neon-mint)" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- MONITOR BEZEL (with bottom spine notch) -->
+  <path d="M30 33 C30 29 33 26 37 26 H91 C95 26 98 29 98 33 V87 C98 91 95 94 91 94 H71 C68 94 66 97 64 97 C62 97 60 94 57 94 H37 C33 94 30 91 30 87 Z"
+        fill="#040e0b"
+        stroke="url(#neon-mint)"
+        stroke-width="3.5"
+        stroke-linejoin="round"
+        filter="url(#bloom)" />
+
+  <!-- Inner Monitor Dark Display Screen -->
+  <path d="M35 32 C35 30 37 29 39 29 H89 C91 29 93 30 93 32 V84 C93 86 91 88 89 88 H70 C67 88 65 91 64 91 C63 91 61 88 58 88 H39 C37 88 35 86 35 84 Z"
+        fill="#020806" />
+
+  <!-- ================= BOOK LAYERS ================= -->
+
+  <!-- LAYER 1: Outermost Book Edges / Cover Thickness -->
+  <!-- Left Outer Rim -->
+  <path d="M64 90 C50 88 40 85 36 82 V38 C40 37 52 38 64 42" stroke="url(#neon-mint)" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.6" />
+  <!-- Right Outer Rim -->
+  <path d="M64 90 C78 88 88 85 92 82 V38 C88 37 76 38 64 42" stroke="url(#neon-mint)" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.6" />
+
+  <!-- LAYER 2: Middle Cascading Pages -->
+  <!-- Left Middle Page -->
+  <path d="M64 89 C52 86 42 82 39 80 V35 C44 34 54 36 64 40 Z" fill="url(#page-mid)" stroke="url(#neon-mint)" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Right Middle Page -->
+  <path d="M64 89 C76 86 86 82 89 80 V35 C84 34 74 36 64 40 Z" fill="url(#page-mid)" stroke="url(#neon-mint)" stroke-width="2.4" stroke-linejoin="round" />
+
+  <!-- LAYER 3: Main Foreground Curved Book Pages -->
+  <!-- Left Foreground Page -->
+  <path d="M64 88 C55 83 45 78 44 75 V31 C48 28 58 31 63.5 37 L64 88 Z"
+        fill="url(#page-front-l)"
+        stroke="url(#neon-mint)"
+        stroke-width="3"
+        stroke-linejoin="round"
+        filter="url(#bloom)" />
+
+  <!-- Right Foreground Page -->
+  <path d="M64 88 C73 83 83 78 84 75 V31 C80 28 70 31 64.5 37 L64 88 Z"
+        fill="url(#page-front-r)"
+        stroke="url(#neon-mint)"
+        stroke-width="3"
+        stroke-linejoin="round"
+        filter="url(#bloom)" />
+
+  <!-- Center Book Spine Groove -->
+  <line x1="64" y1="37" x2="64" y2="88" stroke="#040e0b" stroke-width="3" stroke-linecap="round" />
+
+  <!-- ================= PLAY BUTTON APERTURE & CHEVRON ================= -->
+
+  <!-- Recessed Dark Aperture Pocket -->
+  <path d="M54 44 C53 43 51 44 51 46 V74 C51 76 53 77 54 76 L77 62 C78.5 61 78.5 59 77 58 Z"
+        fill="#020806"
+        stroke="#062118"
+        stroke-width="4"
+        stroke-linejoin="round" />
+
+  <!-- Glowing Beveled Play Triangle (Center Motif) -->
+  <path d="M56 47 C55.5 46.5 54.5 47 54.5 48.5 V71.5 C54.5 73 55.5 73.5 56 73 L74 61.5 C75 60.8 75 59.2 74 58.5 Z"
+        fill="url(#play-glow)"
+        stroke="url(#neon-mint)"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+        filter="url(#bloom)" />
+
+  <!-- Glossy White Accent Reflection on Play Button -->
+  <path d="M57 51 L68 58 L57 65 Z" fill="#ffffff" fill-opacity="0.35" />
+</svg>

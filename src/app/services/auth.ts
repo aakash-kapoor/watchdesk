@@ -1,0 +1,123 @@
+import { Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  getAuth,
+  signInWithPopup,
+  signInAnonymously,
+  GoogleAuthProvider,
+  signOut,
+  onAuthStateChanged,
+  User
+} from 'firebase/auth';
+
+export interface GuestUser {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL: string;
+  isAnonymous: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private auth = getAuth();
+  private provider = new GoogleAuthProvider();
+
+  currentUser = signal<User | GuestUser | null>(null);
+  isLoggedIn = signal<boolean>(false);
+  isLoading = signal<boolean>(true);
+
+  constructor(private router: Router) {
+    onAuthStateChanged(this.auth, (user) => {
+      if (user) {
+        this.currentUser.set(user);
+        this.isLoggedIn.set(true);
+      } else {
+        // Check if there was an active guest session in localStorage
+        const savedGuest = localStorage.getItem('watchdesk_guest_user');
+        if (savedGuest) {
+          try {
+            this.currentUser.set(JSON.parse(savedGuest));
+            this.isLoggedIn.set(true);
+          } catch {
+            this.currentUser.set(null);
+            this.isLoggedIn.set(false);
+          }
+        } else {
+          this.currentUser.set(null);
+          this.isLoggedIn.set(false);
+        }
+      }
+      this.isLoading.set(false);
+    });
+  }
+
+  getUserInitials(): string {
+    const user = this.currentUser();
+    if (!user) return 'G';
+    if (user.displayName) {
+      return user.displayName
+        .split(' ')
+        .map((p: string) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+    }
+    return user.email ? user.email.slice(0, 2).toUpperCase() : 'WD';
+  }
+
+  async loginWithGoogle() {
+    try {
+      const result = await signInWithPopup(this.auth, this.provider);
+      localStorage.removeItem('watchdesk_guest_user');
+      this.currentUser.set(result.user);
+      this.isLoggedIn.set(true);
+      this.router.navigate(['/dashboard']);
+      return result.user;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
+  }
+
+  async loginAnonymously() {
+    try {
+      const result = await signInAnonymously(this.auth);
+      localStorage.removeItem('watchdesk_guest_user');
+      this.currentUser.set(result.user);
+      this.isLoggedIn.set(true);
+      this.router.navigate(['/dashboard']);
+      return result.user;
+    } catch (error) {
+      console.warn('Firebase anonymous login failed or not enabled. Using local guest mode fallback:', error);
+      const guestUser = {
+        uid: 'guest_' + Math.random().toString(36).substring(2, 10),
+        displayName: 'Guest Learner',
+        email: 'guest@watchdesk.local',
+        photoURL: '',
+        isAnonymous: true
+      };
+      localStorage.setItem('watchdesk_guest_user', JSON.stringify(guestUser));
+      this.currentUser.set(guestUser);
+      this.isLoggedIn.set(true);
+      this.isLoading.set(false);
+      this.router.navigate(['/dashboard']);
+      return guestUser;
+    }
+  }
+
+  async logout() {
+    try {
+      localStorage.removeItem('watchdesk_guest_user');
+      await signOut(this.auth);
+    } catch (error) {
+      console.warn('SignOut warning:', error);
+    } finally {
+      this.currentUser.set(null);
+      this.isLoggedIn.set(false);
+      this.router.navigate(['/']);
+    }
+  }
+}
+
+export { AuthService as Auth };

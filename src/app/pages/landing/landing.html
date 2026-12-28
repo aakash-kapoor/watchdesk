@@ -1,0 +1,508 @@
+<div class="min-h-screen bg-[#060c0a] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/30 relative overflow-x-clip">
+  <!-- Ambient Background Glow & Subtle Grid -->
+  <div class="absolute inset-0 pointer-events-none hero-glow z-0"></div>
+  <div class="absolute inset-0 pointer-events-none hero-grid opacity-20 z-0"></div>
+
+  <!-- Top Navigation -->
+  <header class="h-16 border-b border-white/8 bg-[#0c1513]/85 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
+    <div class="flex items-center gap-6">
+      <a routerLink="/" class="flex items-center gap-2.5 group">
+        <img
+          src="favicon.svg"
+          alt="WatchDesk Logo"
+          class="w-7 h-7 object-contain transition-transform group-hover:scale-105 drop-shadow-[0_0_10px_rgba(29,158,117,0.4)]"
+        />
+        <span class="font-semibold text-base tracking-tight text-white flex items-center gap-1.5">
+          WatchDesk
+          <span class="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-[#1D9E75]/15 text-[#1D9E75] font-bold tracking-wider">Beta</span>
+        </span>
+      </a>
+
+      <!-- Navigation Links -->
+      <nav class="hidden md:flex items-center gap-1 text-xs">
+        <a routerLink="/search" class="px-3 py-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
+          <i class="ti ti-search text-xs"></i>
+          <span>Explore</span>
+        </a>
+        <a routerLink="/library" class="px-3 py-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
+          <i class="ti ti-books text-xs"></i>
+          <span>Library</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-3">
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/dashboard" class="text-xs px-3.5 py-2 rounded-lg bg-[#1D9E75] hover:bg-[#0F6E56] text-white font-medium transition-all shadow-sm flex items-center gap-1.5">
+          <i class="ti ti-layout-dashboard text-xs"></i>
+          <span>Dashboard</span>
+        </a>
+      } @else {
+        <button
+          (click)="handleTryWithoutAccount()"
+          class="text-xs text-white/70 hover:text-white px-3 py-1.5 rounded-lg transition-colors hidden sm:inline-flex items-center gap-1.5">
+          <i class="ti ti-player-play text-xs"></i>
+          <span>Guest Mode</span>
+        </button>
+        <button
+          (click)="handleSignInWithGoogle()"
+          class="text-xs font-semibold bg-[#1D9E75] hover:bg-[#0F6E56] text-white px-4 py-2 rounded-lg transition-all flex items-center gap-2 shadow-sm">
+          <i class="ti ti-brand-google text-sm"></i>
+          <span>Sign In</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <main class="flex-1 max-w-6xl mx-auto w-full px-6 pt-12 md:pt-20 pb-16 flex flex-col items-center text-center relative z-10">
+    <!-- URL Trick Badge with Copy Action -->
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#121e1a]/90 border border-white/10 text-xs text-[#9cb1ab] mb-8 animate-fade-in shadow-inner backdrop-blur-sm">
+      <span class="w-2 h-2 rounded-full bg-[#1D9E75] shadow-[0_0_8px_#1D9E75]"></span>
+      <span>Browser Shortcut: Prepend <strong class="text-white font-mono font-medium">watchdesk.app/</strong> to any YouTube URL</span>
+      <button
+        (click)="copyShortcutUrl()"
+        class="ml-1 text-[11px] text-[#1D9E75] hover:text-white bg-[#1D9E75]/15 hover:bg-[#1D9E75] px-2 py-0.5 rounded transition-all flex items-center gap-1 font-medium">
+        <i [class]="copiedShortcut() ? 'ti ti-check' : 'ti ti-copy'" class="text-[10px]"></i>
+        <span>{{ copiedShortcut() ? 'Copied!' : 'Copy' }}</span>
+      </button>
+    </div>
+
+    <!-- Main Headline -->
+    <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-white max-w-4xl leading-[1.12] mb-6">
+      Turn any YouTube video into a
+      <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#1D9E75] via-[#34d399] to-[#6ee7b7]">Coursera-style</span>
+      course.
+    </h1>
+
+    <p class="text-base sm:text-lg text-[#9cb1ab] max-w-2xl mb-10 leading-relaxed">
+      No algorithmic distractions. No recommended video spirals or comment section rabbit holes. Just interactive synchronized transcripts, timestamped notes, and lesson tracking.
+    </p>
+
+    <!-- Interactive URL Paste Hero Bar -->
+    <div class="w-full max-w-2xl bg-[#0c1513]/90 p-2 rounded-2xl border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.6)] focus-within:border-[#1D9E75] transition-all mb-4 backdrop-blur-md">
+      <form (ngSubmit)="handleStartLearning()" class="flex flex-col sm:flex-row items-center gap-2">
+        <div class="flex items-center gap-3 flex-1 w-full px-3 py-2">
+          <i class="ti ti-brand-youtube text-red-500 text-xl flex-shrink-0"></i>
+          <input
+            type="text"
+            [(ngModel)]="urlInput"
+            name="youtubeUrl"
+            placeholder="Paste any YouTube video or playlist URL..."
+            class="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/30 w-full focus:ring-0"
+          />
+        </div>
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="w-full sm:w-auto bg-[#1D9E75] hover:bg-[#0F6E56] disabled:opacity-50 text-white text-xs font-semibold px-6 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 flex-shrink-0 shadow-md">
+          <span>Start Learning</span>
+          <i class="ti ti-arrow-right text-sm"></i>
+        </button>
+      </form>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3.5 py-2 rounded-lg mb-4 animate-shake max-w-md">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <!-- Curated Search Topic Chips -->
+    <div class="flex flex-wrap items-center justify-center gap-2 max-w-3xl mb-8">
+      <span class="text-xs text-[#9cb1ab] mr-1">Or search topics:</span>
+      @for (topic of searchTopics; track topic) {
+        <button
+          (click)="searchTopic(topic)"
+          class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-[#1D9E75]/20 hover:text-white hover:border-[#1D9E75]/40 border border-white/8 text-white/70 transition-all flex items-center gap-1.5">
+          <i class="ti ti-sparkles text-[11px] text-[#1D9E75]"></i>
+          <span>{{ topic }}</span>
+        </button>
+      }
+    </div>
+
+    <!-- Quick Demos -->
+    <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-[#9cb1ab] mb-16">
+      <span>Instant interactive demos:</span>
+      <button
+        (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+        class="text-[#1D9E75] hover:text-[#34d399] font-medium flex items-center gap-1.5 underline-offset-4 hover:underline">
+        <i class="ti ti-player-play text-xs"></i> CS50x Memory Lecture
+      </button>
+      <span class="text-white/20">•</span>
+      <button
+        (click)="loadSampleCourse('3qBXWUpoPHo')"
+        class="text-[#1D9E75] hover:text-[#34d399] font-medium flex items-center gap-1.5 underline-offset-4 hover:underline">
+        <i class="ti ti-player-play text-xs"></i> Angular 21 Signals
+      </button>
+    </div>
+
+    <!-- Value Badges -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-4xl mb-20 text-xs text-[#9cb1ab]">
+      <div class="p-3 rounded-xl bg-[#0c1513]/60 border border-white/8 flex items-center justify-center gap-2">
+        <i class="ti ti-badge-ad-off text-[#1D9E75] text-base"></i>
+        <span>Zero Ads & Distractions</span>
+      </div>
+      <div class="p-3 rounded-xl bg-[#0c1513]/60 border border-white/8 flex items-center justify-center gap-2">
+        <i class="ti ti-list-details text-[#1D9E75] text-base"></i>
+        <span>Interactive Transcripts</span>
+      </div>
+      <div class="p-3 rounded-xl bg-[#0c1513]/60 border border-white/8 flex items-center justify-center gap-2">
+        <i class="ti ti-notes text-[#1D9E75] text-base"></i>
+        <span>Timestamped Notes</span>
+      </div>
+      <div class="p-3 rounded-xl bg-[#0c1513]/60 border border-white/8 flex items-center justify-center gap-2">
+        <i class="ti ti-device-desktop text-[#1D9E75] text-base"></i>
+        <span>No Extension Needed</span>
+      </div>
+    </div>
+
+    <!-- UI Mockup Showcase (Interactive Preview) -->
+    <div class="w-full max-w-5xl rounded-2xl border border-white/15 bg-[#0c1513] shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden mb-24 text-left">
+      <!-- Mockup Topbar -->
+      <div class="h-11 bg-[#121e1a] border-b border-white/8 px-4 flex items-center justify-between text-xs text-[#9cb1ab]">
+        <div class="flex items-center gap-2.5">
+          <div class="flex gap-1.5">
+            <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+            <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+            <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+          </div>
+          <span class="text-white/80 ml-2 font-mono text-[11px] truncate">CS50x — Introduction to Computer Science</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-[11px] text-[#1D9E75] font-semibold bg-[#1D9E75]/15 border border-[#1D9E75]/30 px-2.5 py-0.5 rounded-full">36% Complete</span>
+          <div class="w-6 h-6 rounded-full bg-[#1D9E75] text-white font-bold text-[10px] flex items-center justify-center shadow-sm">WD</div>
+        </div>
+      </div>
+
+      <!-- Mockup 3-Panel Body -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[380px] text-xs">
+        <!-- Left Panel: Lessons -->
+        <div class="lg:col-span-3 border-r border-white/8 bg-[#0c1513] p-3.5 flex flex-col gap-1.5">
+          <div class="text-[11px] font-semibold text-white/50 uppercase tracking-wider mb-2 flex items-center justify-between">
+            <span>Curriculum</span>
+            <span class="text-[10px] text-[#1D9E75]">10 Modules</span>
+          </div>
+          <div class="flex items-center gap-2.5 p-2 rounded-lg bg-white/5 text-white/80">
+            <i class="ti ti-circle-check text-[#1D9E75] text-sm"></i>
+            <span class="truncate">0. Computational Thinking</span>
+          </div>
+          <div class="flex items-center gap-2.5 p-2 rounded-lg bg-white/5 text-white/80">
+            <i class="ti ti-circle-check text-[#1D9E75] text-sm"></i>
+            <span class="truncate">1. C & Compilation</span>
+          </div>
+          <div class="flex items-center gap-2.5 p-2 rounded-lg bg-[#1D9E75]/20 text-[#34d399] font-semibold border-l-2 border-[#1D9E75]">
+            <i class="ti ti-player-play text-[#1D9E75] text-sm"></i>
+            <span class="truncate">4. Memory & Pointers</span>
+          </div>
+          <div class="flex items-center gap-2.5 p-2 rounded-lg text-white/40 hover:bg-white/5 transition-colors">
+            <i class="ti ti-circle text-xs text-white/20"></i>
+            <span class="truncate">5. Data Structures</span>
+          </div>
+          <div class="flex items-center gap-2.5 p-2 rounded-lg text-white/40 hover:bg-white/5 transition-colors">
+            <i class="ti ti-circle text-xs text-white/20"></i>
+            <span class="truncate">6. Python & Relational DBs</span>
+          </div>
+        </div>
+
+        <!-- Center Panel: Video & Interactive Transcript Tabs -->
+        <div class="lg:col-span-6 bg-[#060f0d] flex flex-col">
+          <!-- Video Preview Area -->
+          <div class="h-48 bg-[#060f0d] border-b border-white/8 flex items-center justify-center relative group overflow-hidden">
+            <img
+              src="https://i.ytimg.com/vi/2w-bZacYy1k/hqdefault.jpg"
+              alt="Lecture Preview"
+              class="w-full h-full object-cover opacity-50 group-hover:opacity-70 transition-opacity"
+            />
+            <div
+              (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+              class="absolute w-12 h-12 rounded-full bg-[#1D9E75] hover:bg-[#0F6E56] text-white flex items-center justify-center shadow-xl cursor-pointer transform group-hover:scale-110 transition-transform">
+              <i class="ti ti-player-play text-xl ml-0.5"></i>
+            </div>
+            <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] text-white/80 bg-black/60 px-2 py-1 rounded backdrop-blur-sm">
+              <span>38:22 / 2:17:04</span>
+              <span class="font-mono text-[10px] text-[#34d399]">1.0× Speed</span>
+            </div>
+          </div>
+
+          <!-- Interactive Center Tool Tabs -->
+          <div class="flex-1 p-3.5 bg-[#0c1513] flex flex-col">
+            <div class="flex items-center gap-4 border-b border-white/8 pb-2 mb-2 text-[11px] font-medium text-white/60">
+              <button
+                (click)="previewTab.set('transcript')"
+                [class]="previewTab() === 'transcript' ? 'text-[#1D9E75] border-b-2 border-[#1D9E75] pb-2 font-semibold' : 'hover:text-white pb-2'">
+                Transcript
+              </button>
+              <button
+                (click)="previewTab.set('summary')"
+                [class]="previewTab() === 'summary' ? 'text-[#1D9E75] border-b-2 border-[#1D9E75] pb-2 font-semibold' : 'hover:text-white pb-2'">
+                Overview
+              </button>
+              <button
+                (click)="previewTab.set('tasks')"
+                [class]="previewTab() === 'tasks' ? 'text-[#1D9E75] border-b-2 border-[#1D9E75] pb-2 font-semibold' : 'hover:text-white pb-2'">
+                Study Goals
+              </button>
+            </div>
+
+            <!-- Tab Content -->
+            @if (previewTab() === 'transcript') {
+              <div class="space-y-1.5 text-[11px]">
+                <div class="p-1.5 rounded hover:bg-white/5 flex gap-2 text-white/60 transition-colors">
+                  <span class="text-[#1D9E75] font-mono">36:14</span>
+                  <span>When we talk about pointers, we're really talking about memory addresses...</span>
+                </div>
+                <div class="p-1.5 rounded bg-[#1D9E75]/20 text-[#34d399] font-medium flex gap-2 border-l-2 border-[#1D9E75]">
+                  <span class="font-mono text-[#34d399]">36:48</span>
+                  <span>int *p = &x means: p holds the address of x in RAM, not the number 5.</span>
+                </div>
+                <div class="p-1.5 rounded hover:bg-white/5 flex gap-2 text-white/60 transition-colors">
+                  <span class="text-[#1D9E75] font-mono">37:05</span>
+                  <span>A pointer is just a variable that stores that address instead of a value directly.</span>
+                </div>
+              </div>
+            }
+
+            @if (previewTab() === 'summary') {
+              <div class="text-[11px] text-white/80 space-y-2 p-1">
+                <p class="font-semibold text-white">Lecture 4 Core Topics:</p>
+                <ul class="space-y-1 text-white/70">
+                  <li class="flex items-center gap-1.5"><i class="ti ti-check text-[#1D9E75]"></i> Memory addresses & hex notation</li>
+                  <li class="flex items-center gap-1.5"><i class="ti ti-check text-[#1D9E75]"></i> Pointers and dereference operator (*)</li>
+                  <li class="flex items-center gap-1.5"><i class="ti ti-check text-[#1D9E75]"></i> Dynamic memory allocation with malloc & free</li>
+                </ul>
+              </div>
+            }
+
+            @if (previewTab() === 'tasks') {
+              <div class="space-y-1.5 text-[11px] p-1">
+                <div class="flex items-center gap-2 text-white/70">
+                  <i class="ti ti-square-check text-[#1D9E75]"></i>
+                  <span class="line-through text-white/40">Watch memory layout diagram</span>
+                </div>
+                <div class="flex items-center gap-2 text-white/90">
+                  <i class="ti ti-square text-white/40"></i>
+                  <span>Implement swap() with pointer parameters</span>
+                </div>
+                <div class="flex items-center gap-2 text-white/90">
+                  <i class="ti ti-square text-white/40"></i>
+                  <span>Review valgrind memory leak errors</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Right Panel: Timestamped Notes -->
+        <div class="lg:col-span-3 border-l border-white/8 bg-[#0c1513] p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-semibold text-white/50 uppercase tracking-wider mb-2.5">
+              <span>Timestamped Notes</span>
+              <span class="text-[#1D9E75] text-[10px] bg-[#1D9E75]/15 px-1.5 py-0.5 rounded font-mono">2 Saved</span>
+            </div>
+            <div class="space-y-2">
+              <div class="p-2.5 rounded-lg bg-white/5 border border-white/8">
+                <div class="text-[10px] text-[#1D9E75] font-mono mb-1 flex items-center gap-1 font-semibold">
+                  <i class="ti ti-player-play text-[9px]"></i> 12:04
+                </div>
+                <p class="text-[11px] text-white/80 leading-snug">Stack = local vars. Heap = malloc, must free manually or memory leak.</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white/5 border border-white/8">
+                <div class="text-[10px] text-[#1D9E75] font-mono mb-1 flex items-center gap-1 font-semibold">
+                  <i class="ti ti-player-play text-[9px]"></i> 36:48
+                </div>
+                <p class="text-[11px] text-white/80 leading-snug">int *p = &x -> p stores address, *p dereferences to access the value.</p>
+              </div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-white/8">
+            <button
+              (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+              class="w-full py-2 text-[11px] bg-[#1D9E75] hover:bg-[#0F6E56] text-white rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm">
+              <i class="ti ti-player-play text-xs"></i>
+              <span>Launch Live Workspace</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How It Works Section (3 Simple Steps) -->
+    <div class="w-full max-w-5xl mb-24 text-left">
+      <div class="text-center mb-12">
+        <span class="text-xs uppercase font-mono tracking-wider text-[#1D9E75] font-semibold">Frictionless Workflow</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Study in 3 simple steps</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="p-6 rounded-2xl bg-[#0c1513] border border-white/8 hover:border-[#1D9E75]/30 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-[#1D9E75]/15 text-[#1D9E75] font-bold flex items-center justify-center text-base mb-4">
+              1
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Paste or Search</h3>
+            <p class="text-xs text-[#9cb1ab] leading-relaxed">
+              Drop any video or playlist link into WatchDesk, or prepend <code class="text-white font-mono bg-white/5 px-1 py-0.5 rounded">watchdesk.app/</code> in your browser address bar.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] text-[#1D9E75] font-medium flex items-center gap-1">
+            <span>Instant parsing</span> <i class="ti ti-arrow-right text-xs"></i>
+          </div>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#0c1513] border border-white/8 hover:border-[#1D9E75]/30 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-[#1D9E75]/15 text-[#1D9E75] font-bold flex items-center justify-center text-base mb-4">
+              2
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Focus & Learn</h3>
+            <p class="text-xs text-[#9cb1ab] leading-relaxed">
+              Enjoy a clean, distraction-free room. Click transcript lines to jump through the lecture, or adjust speed controls without sidebar clickbait.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] text-[#1D9E75] font-medium flex items-center gap-1">
+            <span>Coursera-style room</span> <i class="ti ti-arrow-right text-xs"></i>
+          </div>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#0c1513] border border-white/8 hover:border-[#1D9E75]/30 transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-[#1D9E75]/15 text-[#1D9E75] font-bold flex items-center justify-center text-base mb-4">
+              3
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Track & Sync</h3>
+            <p class="text-xs text-[#9cb1ab] leading-relaxed">
+              Your timestamped notes, completed modules, and study checklist persist automatically in your browser or sync to the cloud with Google Sign-in.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] text-[#1D9E75] font-medium flex items-center gap-1">
+            <span>Seamless resume</span> <i class="ti ti-arrow-right text-xs"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature Highlights -->
+    <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6 text-left mb-24">
+      <div class="p-6 rounded-2xl bg-[#0c1513] border border-white/8 hover:border-[#1D9E75]/40 transition-colors">
+        <div class="w-10 h-10 rounded-xl bg-[#1D9E75]/15 text-[#1D9E75] flex items-center justify-center text-xl mb-4">
+          <i class="ti ti-eye-off"></i>
+        </div>
+        <h3 class="text-base font-semibold text-white mb-2">Zero Algorithmic Traps</h3>
+        <p class="text-xs text-[#9cb1ab] leading-relaxed">
+          Say goodbye to thumbnail bait, auto-playing video rabbit holes, and toxic comment sections. Focus purely on deep learning.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-[#0c1513] border border-white/8 hover:border-[#1D9E75]/40 transition-colors">
+        <div class="w-10 h-10 rounded-xl bg-[#1D9E75]/15 text-[#1D9E75] flex items-center justify-center text-xl mb-4">
+          <i class="ti ti-text-caption"></i>
+        </div>
+        <h3 class="text-base font-semibold text-white mb-2">Synchronized Transcripts</h3>
+        <p class="text-xs text-[#9cb1ab] leading-relaxed">
+          Follow along line-by-line as the video plays. Click any sentence to instantly seek to that exact millisecond in the lecture.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-[#0c1513] border border-white/8 hover:border-[#1D9E75]/40 transition-colors">
+        <div class="w-10 h-10 rounded-xl bg-[#1D9E75]/15 text-[#1D9E75] flex items-center justify-center text-xl mb-4">
+          <i class="ti ti-notes"></i>
+        </div>
+        <h3 class="text-base font-semibold text-white mb-2">Timestamped Note-Taking</h3>
+        <p class="text-xs text-[#9cb1ab] leading-relaxed">
+          Pin notes that bind to specific video moments. Click any note timestamp to review key explanations whenever you prepare for exams.
+        </p>
+      </div>
+    </div>
+
+    <!-- FAQ Accordion Section -->
+    <div class="w-full max-w-3xl mb-24 text-left">
+      <div class="text-center mb-10">
+        <span class="text-xs uppercase font-mono tracking-wider text-[#1D9E75] font-semibold">Common Questions</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Frequently Asked Questions</h2>
+      </div>
+
+      <div class="space-y-3">
+        @for (faq of faqs; track faq.q; let i = $index) {
+          <div
+            class="faq-card rounded-xl border border-white/8 bg-[#0c1513] overflow-hidden"
+            [class.active]="faqOpenIndex() === i">
+            <button
+              (click)="toggleFaq(i)"
+              class="w-full p-4 text-left flex items-center justify-between text-xs sm:text-sm font-medium text-white hover:text-[#34d399] transition-colors cursor-pointer select-none">
+              <span>{{ faq.q }}</span>
+              <i
+                class="ti ti-chevron-down faq-chevron text-white/40 text-base ml-2 flex-shrink-0"
+                [class.rotated]="faqOpenIndex() === i"
+                [class.text-[#1D9E75]]="faqOpenIndex() === i"></i>
+            </button>
+            <div
+              class="faq-content"
+              [class.open]="faqOpenIndex() === i">
+              <div>
+                <div
+                  class="faq-body px-4 pb-4 text-xs text-[#9cb1ab] leading-relaxed border-t border-white/5 pt-3"
+                  [class.visible]="faqOpenIndex() === i">
+                  {{ faq.a }}
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Bottom CTA Banner -->
+    <div class="w-full max-w-4xl p-8 sm:p-12 rounded-2xl bg-gradient-to-b from-[#121e1a] to-[#0c1513] border border-[#1D9E75]/30 text-center relative overflow-hidden shadow-2xl">
+      <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#1D9E75]/10 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-[#1D9E75]/10 blur-3xl pointer-events-none"></div>
+
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">
+        Ready to learn with 100% focus?
+      </h2>
+      <p class="text-xs sm:text-sm text-[#9cb1ab] max-w-xl mx-auto mb-6 leading-relaxed">
+        Paste your first lecture link or try our interactive sample course right now in guest mode.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button
+          (click)="loadSampleCourse('F9-yqoS7b8w', 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4')"
+          class="w-full sm:w-auto bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold px-6 py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg">
+          <i class="ti ti-player-play text-sm"></i>
+          <span>Launch CS50x Lecture Demo</span>
+        </button>
+        <a
+          routerLink="/search"
+          class="w-full sm:w-auto bg-white/5 hover:bg-white/10 text-white text-xs font-medium px-5 py-3 rounded-xl border border-white/10 transition-colors flex items-center justify-center gap-2">
+          <i class="ti ti-search text-sm"></i>
+          <span>Explore All Topics</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/8 py-10 px-6 text-xs text-[#9cb1ab] bg-[#0c1513] relative z-10">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-3">
+        <img src="favicon.svg" alt="WatchDesk" class="w-6 h-6 object-contain drop-shadow-[0_0_8px_rgba(29,158,117,0.4)]" />
+        <span class="font-semibold text-white">WatchDesk</span>
+        <span class="text-white/40">—</span>
+        <span>Distraction-free YouTube Learning</span>
+      </div>
+
+      <div class="flex items-center gap-6 text-white/60">
+        <a routerLink="/search" class="hover:text-white transition-colors">Explore</a>
+        <a routerLink="/library" class="hover:text-white transition-colors">Library</a>
+        <a routerLink="/dashboard" class="hover:text-white transition-colors">Dashboard</a>
+        <a href="https://github.com" target="_blank" rel="noopener" class="hover:text-white transition-colors flex items-center gap-1">
+          <i class="ti ti-brand-github text-sm"></i>
+          <span>GitHub</span>
+        </a>
+      </div>
+
+      <div class="text-[11px] text-white/40">
+        Built with Angular 21, Firebase & Tailwind v4
+      </div>
+    </div>
+  </footer>
+</div>
