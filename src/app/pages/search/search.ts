@@ -1,5 +1,6 @@
-import { Component, OnInit, signal, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, DestroyRef, OnInit, signal, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { YoutubeApi, SearchResultItem } from '../../services/youtube-api';
@@ -18,7 +19,9 @@ export class Search implements OnInit {
   readonly ytApi = inject(YoutubeApi);
   readonly firestore = inject(FirestoreService);
   readonly auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   query = 'computer science';
   results = signal<SearchResultItem[]>([]);
@@ -34,7 +37,11 @@ export class Search implements OnInit {
   });
 
   ngOnInit() {
-    this.executeSearch();
+    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const q = (params['q'] || '').trim();
+      this.query = q || 'computer science';
+      this.executeSearch();
+    });
   }
 
   onQueryInput() {

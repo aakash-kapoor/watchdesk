@@ -60,8 +60,11 @@ describe('Player', () => {
           provide: FirestoreService,
           useValue: {
             notes: signal([]),
+            tasks: signal([]),
             bookmarks: signal([]),
             getNotes: vi.fn(),
+            getTasks: vi.fn(),
+            saveTasks: vi.fn(),
             getProgress: () => ({ completedLessons: [], progressPercent: 0 }),
             getCommunityCourses: () => signal([]),
             recordCourseStarted: vi.fn(),

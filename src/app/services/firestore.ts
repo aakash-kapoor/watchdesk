@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, signal, untracked } from '@angular/core';
 import {
   getFirestore,
   collection,
@@ -14,6 +14,7 @@ import {
 import { AuthService } from './auth';
 import { Note } from '../models/note';
 import { Course } from '../models/course';
+import { Task } from '../models/task';
 
 export interface CourseProgress {
   completedLessons: string[];
@@ -26,47 +27,60 @@ export interface CourseProgress {
 export class FirestoreService {
   private db = getFirestore();
   private notesUnsubscribe: (() => void) | null = null;
+  private tasksUnsubscribe: (() => void) | null = null;
 
   // Signals for state
   readonly notes = signal<Note[]>([]);
+  readonly tasks = signal<Task[]>([]);
   readonly bookmarks = signal<string[]>([]);
   readonly communityCourses = signal<Course[]>([]);
   readonly progressMap = signal<Record<string, CourseProgress>>({});
 
   constructor(private auth: AuthService) {
     this.initDefaultCommunityCourses();
-    this.loadInitialData();
+    effect(() => {
+      const user = this.auth.currentUser();
+      untracked(() => this.loadUserState(user));
+    });
   }
 
   private get uid(): string {
     return this.auth.currentUser()?.uid || 'guest';
   }
 
-  private loadInitialData() {
+  private canSyncUser(user: { uid: string } | null): boolean {
+    return !!user && !user.uid.startsWith('guest_');
+  }
+
+  private loadUserState(user: { uid: string } | null) {
+    const uid = user?.uid || 'guest';
+
     // Load cached bookmarks
-    const cachedBookmarks = localStorage.getItem(`watchdesk_bookmarks_${this.uid}`);
+    const cachedBookmarks = localStorage.getItem(`watchdesk_bookmarks_${uid}`);
     if (cachedBookmarks) {
       try {
         this.bookmarks.set(JSON.parse(cachedBookmarks));
-      } catch {}
+      } catch {
+        this.bookmarks.set([]);
+      }
     } else {
       this.bookmarks.set([]);
     }
 
     // Load cached progress
-    const cachedProgress = localStorage.getItem(`watchdesk_progress_${this.uid}`);
+    const cachedProgress = localStorage.getItem(`watchdesk_progress_${uid}`);
     if (cachedProgress) {
       try {
         this.progressMap.set(JSON.parse(cachedProgress));
-      } catch {}
+      } catch {
+        this.progressMap.set({});
+      }
     } else {
       this.progressMap.set({});
     }
 
-    // Try Firestore bookmarks if logged in with non-guest
-    const user = this.auth.currentUser();
-    if (user && !user.isAnonymous) {
-      this.syncUserDataFromFirestore(user.uid);
+    if (this.canSyncUser(user)) {
+      this.syncUserDataFromFirestore(uid);
     }
   }
 
@@ -78,10 +92,30 @@ export class FirestoreService {
         const data = snap.data();
         if (Array.isArray(data['bookmarks'])) {
           this.bookmarks.set(data['bookmarks']);
+          localStorage.setItem(`watchdesk_bookmarks_${uid}`, JSON.stringify(data['bookmarks']));
         }
       }
     } catch (e) {
       console.warn('Could not sync user document from Firestore:', e);
+    }
+
+    try {
+      const progressCol = collection(this.db, 'users', uid, 'progress');
+      const progSnap = await getDocs(progressCol);
+      if (!progSnap.empty) {
+        const merged: Record<string, CourseProgress> = { ...this.progressMap() };
+        progSnap.forEach((d) => {
+          const data = d.data();
+          merged[d.id] = {
+            completedLessons: Array.isArray(data['completedLessons']) ? data['completedLessons'] : [],
+            progressPercent: typeof data['progressPercent'] === 'number' ? data['progressPercent'] : 0,
+          };
+        });
+        this.progressMap.set(merged);
+        localStorage.setItem(`watchdesk_progress_${uid}`, JSON.stringify(merged));
+      }
+    } catch (e) {
+      console.warn('Could not sync user progress from Firestore:', e);
     }
   }
 
@@ -104,11 +138,13 @@ export class FirestoreService {
     this.saveNotesToStorage(newNote.videoId, updated);
 
     // Save to Firestore
-    try {
-      const noteDocRef = doc(this.db, 'users', this.uid, 'notes', id);
-      await setDoc(noteDocRef, newNote);
-    } catch (e) {
-      console.warn('Failed to save note to Firestore, persisted locally:', e);
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const noteDocRef = doc(this.db, 'users', this.uid, 'notes', id);
+        await setDoc(noteDocRef, newNote);
+      } catch (e) {
+        console.warn('Failed to save note to Firestore, persisted locally:', e);
+      }
     }
 
     return newNote;
@@ -162,26 +198,28 @@ export class FirestoreService {
     }
 
     // Try listening to Firestore
-    try {
-      const notesCol = collection(this.db, 'users', this.uid, 'notes');
-      const q = query(notesCol, where('videoId', '==', videoId));
-      this.notesUnsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          if (!snapshot.empty) {
-            const fetched: Note[] = [];
-            snapshot.forEach((d) => fetched.push(d.data() as Note));
-            fetched.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-            this.notes.set(fetched);
-            this.saveNotesToStorage(videoId, fetched);
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const notesCol = collection(this.db, 'users', this.uid, 'notes');
+        const q = query(notesCol, where('videoId', '==', videoId));
+        this.notesUnsubscribe = onSnapshot(
+          q,
+          (snapshot) => {
+            if (!snapshot.empty) {
+              const fetched: Note[] = [];
+              snapshot.forEach((d) => fetched.push(d.data() as Note));
+              fetched.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+              this.notes.set(fetched);
+              this.saveNotesToStorage(videoId, fetched);
+            }
+          },
+          (err) => {
+            console.warn('Firestore onSnapshot error for notes:', err);
           }
-        },
-        (err) => {
-          console.warn('Firestore onSnapshot error for notes:', err);
-        }
-      );
-    } catch (e) {
-      console.warn('Error setting up notes listener:', e);
+        );
+      } catch (e) {
+        console.warn('Error setting up notes listener:', e);
+      }
     }
 
     return this.notes;
@@ -194,16 +232,89 @@ export class FirestoreService {
       this.saveNotesToStorage(videoId, updated);
     }
 
-    try {
-      const noteRef = doc(this.db, 'users', this.uid, 'notes', noteId);
-      await deleteDoc(noteRef);
-    } catch (e) {
-      console.warn('Failed to delete note from Firestore, deleted locally:', e);
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const noteRef = doc(this.db, 'users', this.uid, 'notes', noteId);
+        await deleteDoc(noteRef);
+      } catch (e) {
+        console.warn('Failed to delete note from Firestore, deleted locally:', e);
+      }
     }
   }
 
   private saveNotesToStorage(videoId: string, list: Note[]) {
     localStorage.setItem(`watchdesk_notes_${this.uid}_${videoId}`, JSON.stringify(list));
+  }
+
+  // --- TASKS ---
+  getTasks(videoId: string) {
+    if (this.tasksUnsubscribe) {
+      this.tasksUnsubscribe();
+      this.tasksUnsubscribe = null;
+    }
+
+    const storageKey = `watchdesk_tasks_${this.uid}_${videoId}`;
+    const stored = localStorage.getItem(storageKey) ?? localStorage.getItem(`watchdesk_tasks_${videoId}`);
+    if (stored) {
+      try {
+        this.tasks.set(JSON.parse(stored));
+      } catch {
+        this.tasks.set([]);
+      }
+    } else if (videoId === '2w-bZacYy1k') {
+      const demoTasks: Task[] = [
+        { id: '1', text: 'Watch Lecture 4 on Pointers & Memory', completed: true },
+        { id: '2', text: 'Implement swap function using pointer references', completed: false },
+        { id: '3', text: 'Complete Problem Set 4: Filter and Recover', completed: false },
+      ];
+      this.tasks.set(demoTasks);
+      this.saveTasksToStorage(videoId, demoTasks);
+    } else {
+      this.tasks.set([]);
+    }
+
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const taskDocRef = doc(this.db, 'users', this.uid, 'tasks', videoId);
+        this.tasksUnsubscribe = onSnapshot(
+          taskDocRef,
+          (snap) => {
+            if (snap.exists()) {
+              const items = snap.data()?.['items'];
+              if (Array.isArray(items)) {
+                this.tasks.set(items);
+                this.saveTasksToStorage(videoId, items);
+              }
+            }
+          },
+          (err) => {
+            console.warn('Firestore onSnapshot error for tasks:', err);
+          }
+        );
+      } catch (e) {
+        console.warn('Error setting up tasks listener:', e);
+      }
+    }
+
+    return this.tasks;
+  }
+
+  async saveTasks(videoId: string, list: Task[]) {
+    this.tasks.set(list);
+    this.saveTasksToStorage(videoId, list);
+
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const taskDocRef = doc(this.db, 'users', this.uid, 'tasks', videoId);
+        await setDoc(taskDocRef, { items: list, updatedAt: Date.now() }, { merge: true });
+      } catch (e) {
+        console.warn('Failed to save tasks to Firestore, persisted locally:', e);
+      }
+    }
+  }
+
+  private saveTasksToStorage(videoId: string, list: Task[]) {
+    localStorage.setItem(`watchdesk_tasks_${this.uid}_${videoId}`, JSON.stringify(list));
   }
 
   // --- PROGRESS ---
@@ -227,11 +338,13 @@ export class FirestoreService {
     this.progressMap.set(currentMap);
     localStorage.setItem(`watchdesk_progress_${this.uid}`, JSON.stringify(currentMap));
 
-    try {
-      const progressRef = doc(this.db, 'users', this.uid, 'progress', courseId);
-      await setDoc(progressRef, { completedLessons, progressPercent, updatedAt: Date.now() }, { merge: true });
-    } catch (e) {
-      console.warn('Failed to save progress to Firestore:', e);
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const progressRef = doc(this.db, 'users', this.uid, 'progress', courseId);
+        await setDoc(progressRef, { completedLessons, progressPercent, updatedAt: Date.now() }, { merge: true });
+      } catch (e) {
+        console.warn('Failed to save progress to Firestore:', e);
+      }
     }
   }
 
@@ -252,11 +365,13 @@ export class FirestoreService {
     this.bookmarks.set(updated);
     localStorage.setItem(`watchdesk_bookmarks_${this.uid}`, JSON.stringify(updated));
 
-    try {
-      const userDocRef = doc(this.db, 'users', this.uid);
-      await setDoc(userDocRef, { bookmarks: updated }, { merge: true });
-    } catch (e) {
-      console.warn('Failed to save bookmark to Firestore:', e);
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const userDocRef = doc(this.db, 'users', this.uid);
+        await setDoc(userDocRef, { bookmarks: updated }, { merge: true });
+      } catch (e) {
+        console.warn('Failed to save bookmark to Firestore:', e);
+      }
     }
   }
 

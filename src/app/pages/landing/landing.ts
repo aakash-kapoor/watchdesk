@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth';
+import { extractYouTubeIds } from '../../utils/youtube-url';
 
 @Component({
   selector: 'app-landing',
@@ -66,25 +67,7 @@ export class Landing {
   }
 
   extractYouTubeIds(input: string): { videoId?: string; playlistId?: string } | null {
-    let clean = input.trim();
-    if (!clean) return null;
-
-    // Handle "watchdesk.app/" prefix trick
-    clean = clean.replace(/^https?:\/\/(www\.)?watchdesk\.app\//i, '');
-
-    // Check for playlist ID
-    const playlistMatch = clean.match(/[?&]list=([a-zA-Z0-9_-]+)/i);
-    const playlistId = playlistMatch ? playlistMatch[1] : (clean.startsWith('PL') ? clean : undefined);
-
-    // Check for video ID
-    const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
-    const videoMatch = clean.match(regExp);
-    const videoId = videoMatch ? videoMatch[1] : (clean.length === 11 && !clean.includes(' ') ? clean : undefined);
-
-    if (playlistId) return { playlistId, videoId };
-    if (videoId) return { videoId };
-
-    return null;
+    return extractYouTubeIds(input);
   }
 
   async handleStartLearning() {

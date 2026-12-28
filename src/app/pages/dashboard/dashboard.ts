@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth';
 import { FirestoreService } from '../../services/firestore';
 import { Course } from '../../models/course';
+import { extractYouTubeIds } from '../../utils/youtube-url';
 
 @Component({
   selector: 'app-dashboard',
@@ -45,19 +46,15 @@ export class Dashboard {
   }
 
   quickStart() {
-    const input = this.urlInput.trim();
-    if (!input) return;
+    const ids = extractYouTubeIds(this.urlInput);
+    if (!ids) return;
 
-    // Check playlist
-    const plMatch = input.match(/[?&]list=([a-zA-Z0-9_-]+)/i);
-    const vMatch = input.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
-
-    if (plMatch) {
-      this.router.navigate(['/player'], { queryParams: { list: plMatch[1], v: vMatch ? vMatch[1] : undefined } });
-    } else if (vMatch) {
-      this.router.navigate(['/player'], { queryParams: { v: vMatch[1] } });
-    } else if (input.length === 11) {
-      this.router.navigate(['/player'], { queryParams: { v: input } });
+    if (ids.playlistId) {
+      this.router.navigate(['/player'], {
+        queryParams: { list: ids.playlistId, v: ids.videoId || undefined },
+      });
+    } else if (ids.videoId) {
+      this.router.navigate(['/player'], { queryParams: { v: ids.videoId } });
     }
   }
 

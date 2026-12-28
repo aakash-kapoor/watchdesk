@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
+import { youtubeShortcutGuard } from './guards/youtube-shortcut.guard';
 
 export const routes: Routes = [
   {
@@ -28,6 +29,7 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '',
+    canActivate: [youtubeShortcutGuard],
+    loadComponent: () => import('./pages/landing/landing').then((m) => m.Landing),
   },
 ];

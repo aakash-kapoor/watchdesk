@@ -67,8 +67,8 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     return lines.filter((l) => l.text.toLowerCase().includes(q));
   });
 
-  // Study tasks per video/session
-  readonly tasks = signal<Task[]>([]);
+  // Study tasks per video/session (synced via FirestoreService)
+  readonly tasks = this.firestore.tasks;
   newTaskText = '';
 
   private isPlayerReady = false;
@@ -181,9 +181,6 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     try {
       await this.player.initPlayer('yt-player-target', videoId, true);
       this.isPlayerReady = true;
-      this.transcriptLines.set(this.ytApi.getTranscript(videoId));
-      this.firestore.getNotes(videoId);
-      this.loadTasks(videoId);
     } catch (e) {
       console.warn('Iframe player init error:', e);
     }
@@ -202,21 +199,27 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       console.warn('Failed to load playlist details:', e);
     }
 
+    const prog = this.firestore.getProgress(this.courseId());
+
     try {
       const items = await this.ytApi.getPlaylistItems(playlistId);
       if (items.length > 0) {
-        // Restore progress
-        const prog = this.firestore.getProgress(this.courseId());
-        const mapped = items.map((l) => ({
-          ...l,
-          completed: prog.completedLessons.includes(l.id),
-        }));
-        this.lessons.set(mapped);
+        this.lessons.set(
+          items.map((l) => ({
+            ...l,
+            completed: prog.completedLessons.includes(l.id),
+          }))
+        );
       } else {
         const cached = this.firestore.getCommunityCourses()().find(c => c.playlistId === playlistId);
         if (cached && cached.lessons.length > 0) {
           this.courseTitle.set(cached.title);
-          this.lessons.set(cached.lessons);
+          this.lessons.set(
+            cached.lessons.map((l) => ({
+              ...l,
+              completed: prog.completedLessons.includes(l.id),
+            }))
+          );
         } else {
           this.lessons.set([]);
         }
@@ -226,7 +229,12 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       const cached = this.firestore.getCommunityCourses()().find(c => c.playlistId === playlistId);
       if (cached && cached.lessons.length > 0) {
         this.courseTitle.set(cached.title);
-        this.lessons.set(cached.lessons);
+        this.lessons.set(
+          cached.lessons.map((l) => ({
+            ...l,
+            completed: prog.completedLessons.includes(l.id),
+          }))
+        );
       } else {
         this.lessons.set([]);
       }
@@ -238,7 +246,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     this.currentVideoId.set(videoId);
     this.transcriptLines.set(this.ytApi.getTranscript(videoId));
     this.firestore.getNotes(videoId);
-    this.loadTasks(videoId);
+    this.firestore.getTasks(videoId);
 
     // Find in existing lessons or fetch fresh video details
     const match = this.lessons().find((l) => l.videoId === videoId);
@@ -268,33 +276,11 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     this.saveCurrentSession();
   }
 
-  private loadTasks(videoId: string) {
-    const stored = localStorage.getItem(`watchdesk_tasks_${videoId}`);
-    if (stored) {
-      try {
-        this.tasks.set(JSON.parse(stored));
-        return;
-      } catch {}
-    }
-
-    // Seed tasks for the featured demo CS50x Memory lecture
-    if (videoId === '2w-bZacYy1k') {
-      this.tasks.set([
-        { id: '1', text: 'Watch Lecture 4 on Pointers & Memory', completed: true },
-        { id: '2', text: 'Implement swap function using pointer references', completed: false },
-        { id: '3', text: 'Complete Problem Set 4: Filter and Recover', completed: false },
-      ]);
-    } else {
-      this.tasks.set([]);
-    }
-  }
-
   toggleTask(task: Task) {
-    const next = !task.completed;
-    this.tasks.update((list) =>
-      list.map((t) => (t.id === task.id ? { ...t, completed: next } : t))
+    const updated = this.tasks().map((t) =>
+      t.id === task.id ? { ...t, completed: !t.completed } : t
     );
-    this.saveTasksToStorage();
+    this.firestore.saveTasks(this.currentVideoId(), updated);
   }
 
   addTask() {
@@ -305,22 +291,15 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       text,
       completed: false,
     };
-    this.tasks.update((list) => [...list, newTask]);
+    const updated = [...this.tasks(), newTask];
     this.newTaskText = '';
-    this.saveTasksToStorage();
+    this.firestore.saveTasks(this.currentVideoId(), updated);
   }
 
   deleteTask(taskId: string, event: Event) {
     event.stopPropagation();
-    this.tasks.update((list) => list.filter((t) => t.id !== taskId));
-    this.saveTasksToStorage();
-  }
-
-  private saveTasksToStorage() {
-    localStorage.setItem(
-      `watchdesk_tasks_${this.currentVideoId()}`,
-      JSON.stringify(this.tasks())
-    );
+    const updated = this.tasks().filter((t) => t.id !== taskId);
+    this.firestore.saveTasks(this.currentVideoId(), updated);
   }
 
   private saveCurrentSession() {
@@ -410,7 +389,6 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   toggleLessonCompletion(lesson: Lesson, event: Event) {
     event.stopPropagation();
     const nextState = !lesson.completed;
-    lesson.completed = nextState;
 
     this.lessons.update((list) =>
       list.map((l) => (l.id === lesson.id ? { ...l, completed: nextState } : l))
