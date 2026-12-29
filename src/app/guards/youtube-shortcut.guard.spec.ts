@@ -42,7 +42,7 @@ describe('youtubeShortcutGuard', () => {
       )
     );
 
-    expect(loginAnonymouslyMock).toHaveBeenCalled();
+    expect(loginAnonymouslyMock).toHaveBeenCalledWith({ navigate: false });
     expect(result instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(result as UrlTree)).toBe('/player?v=F9-yqoS7b8w');
   });

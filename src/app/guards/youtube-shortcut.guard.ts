@@ -21,7 +21,7 @@ export const youtubeShortcutGuard: CanActivateFn = async (_route, state) => {
 
   if (!auth.isLoggedIn() && !restoreGuestFromStorage(auth)) {
     try {
-      await auth.loginAnonymously();
+      await auth.loginAnonymously({ navigate: false });
     } catch {
       return router.createUrlTree(['/']);
     }
