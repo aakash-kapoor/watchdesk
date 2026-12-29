@@ -268,4 +268,28 @@ describe('FirestoreService', () => {
     expect(service.communityCourses().some((c) => c.id === 'course_guest_1')).toBe(true);
     expect(localStorage.getItem('watchdesk_bookmarks_guest_old')).toBeNull();
   });
+
+  it('should migrate active video notes and tasks in place when guest signs in', async () => {
+    currentUserSignal.set({ uid: 'guest_live', isAnonymous: true });
+    TestBed.flushEffects();
+
+    await service.saveNote({
+      id: 'n_guest_1',
+      videoId: 'vid-active',
+      courseId: 'video_vid-active',
+      text: 'Guest note',
+      timestamp: 42,
+    });
+    await service.saveTasks('vid-active', [{ id: 't1', text: 'Guest goal', completed: false }]);
+    service.getNotes('vid-active');
+    service.getTasks('vid-active');
+
+    consumePendingGuestMigrationUidMock.mockReturnValue('guest_live');
+    currentUserSignal.set({ uid: 'google-uid-2', isAnonymous: false });
+    TestBed.flushEffects();
+    await new Promise((r) => setTimeout(r, 15));
+
+    expect(service.notes().some((n) => n.text === 'Guest note')).toBe(true);
+    expect(service.tasks().some((t) => t.text === 'Guest goal')).toBe(true);
+  });
 });

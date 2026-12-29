@@ -18,7 +18,9 @@ describe('Library', () => {
         {
           provide: AuthService,
           useValue: {
+            currentUser: signal(null),
             getUserInitials: () => 'G',
+            loginWithGoogle: vi.fn(),
           },
         },
         {

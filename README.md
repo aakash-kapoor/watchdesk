@@ -32,7 +32,7 @@ YouTube hosts world-class educational content — from full university computer 
     - 📝 **Notes (Default)**: Active timestamp badge (`MM:SS Current video time`), focused note-taking input, one-click `+ Save at MM:SS` button, inline note editing, seekable note history, and **Copy MD / `.md` Markdown export**.
     - 📄 **Interactive Transcript**: Live YouTube captions via the Worker `/transcript` endpoint, spoken-word search, clickable seeking with active line highlight, and graceful empty states.
     - 🗹 **Study Tasks / To-Do**: Video/course action items checklist synced to Firestore with interactive completion toggles.
-  - **Topbar (64px)**: Centered search bar pill (`Search courses...`), live progress indicator (`X/Y learning items [▬▬▬] Z%`), bookmarking, account profile, and Sign Out.
+  - **Topbar (64px)**: Centered search bar pill (`Search courses...`), live progress indicator (`X/Y lessons [▬▬▬] Z%`), bookmarking, account profile, **Sign in & Sync** prompt for guests, and Sign Out.
 - **📝 Synchronized Timestamped Notes & Playback Resume**:
   - Capture, edit, and export notes as Markdown (`&t=...s` links).
   - Click any timestamp tag to seek the player directly to that explanation.
@@ -525,10 +525,4 @@ service cloud.firestore {
 
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are welcome! Feel free to check out the issues tab or submit a pull request.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
+Bug reports, suggestions, and feedback are welcome! Feel free to open an issue in the repository.

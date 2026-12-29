@@ -51,6 +51,8 @@ export class FirestoreService {
   private db = this.fs.getFirestore();
   private notesUnsubscribe: (() => void) | null = null;
   private tasksUnsubscribe: (() => void) | null = null;
+  private activeNotesVideoId: string | null = null;
+  private activeTasksVideoId: string | null = null;
 
   // Signals for state
   readonly notes = signal<Note[]>([]);
@@ -87,6 +89,10 @@ export class FirestoreService {
     if (this.tasksUnsubscribe) {
       this.tasksUnsubscribe();
       this.tasksUnsubscribe = null;
+    }
+    if (!user) {
+      this.activeNotesVideoId = null;
+      this.activeTasksVideoId = null;
     }
     this.notes.set([]);
     this.tasks.set([]);
@@ -230,6 +236,15 @@ export class FirestoreService {
       const guestUid = this.auth.consumePendingGuestMigrationUid?.(uid);
       if (guestUid) {
         await this.migrateGuestData(guestUid, uid);
+      }
+    }
+
+    if (this.uid === uid) {
+      if (this.activeNotesVideoId) {
+        this.getNotes(this.activeNotesVideoId);
+      }
+      if (this.activeTasksVideoId) {
+        this.getTasks(this.activeTasksVideoId);
       }
     }
   }
@@ -420,6 +435,7 @@ export class FirestoreService {
   }
 
   getNotes(videoId: string) {
+    this.activeNotesVideoId = videoId;
     if (this.notesUnsubscribe) {
       this.notesUnsubscribe();
       this.notesUnsubscribe = null;
@@ -524,6 +540,7 @@ export class FirestoreService {
 
   // --- TASKS ---
   getTasks(videoId: string) {
+    this.activeTasksVideoId = videoId;
     if (this.tasksUnsubscribe) {
       this.tasksUnsubscribe();
       this.tasksUnsubscribe = null;

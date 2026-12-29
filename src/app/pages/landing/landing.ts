@@ -44,7 +44,7 @@ export class Landing {
     },
     {
       q: 'Is WatchDesk free to use?',
-      a: 'Yes, WatchDesk is 100% free and open-source. There are no paywalls, tracking ads, or subscription tiers.',
+      a: 'Yes, WatchDesk is 100% free to use. There are no paywalls, tracking ads, or subscription tiers.',
     },
   ];
 
