@@ -43,7 +43,7 @@ YouTube hosts world-class educational content — from full university computer 
   - Live course progress percentage calculations and bookmarking.
   - Batch duration fetching directly through edge API.
 - **🎯 Single Video & Browser Shortcut Mode**:
-  - Paste any standalone YouTube link (`/player?v=ID`) or prepend `watchdesk.app/` before a YouTube URL to jump straight into focused study mode.
+  - Paste any standalone YouTube link (`/player?v=ID`) or prepend `watchdesk-ng.web.app/` before a YouTube URL to jump straight into focused study mode.
 - **🔍 YouTube Discovery & Search**:
   - Search videos and playlists directly from the app via edge API proxy with URL-preserved query state (`?q=...`).
   - Save any YouTube playlist or video directly into your personal course library with persistent **Saved** status.
@@ -76,7 +76,7 @@ watchdesk/
 │   ├── app/
 │   │   ├── guards/
 │   │   │   ├── auth.guard.ts            # Async auth guard with initialization race resolution
-│   │   │   └── youtube-shortcut.guard.ts # Handles watchdesk.app/<youtube-url> shortcuts
+│   │   │   └── youtube-shortcut.guard.ts # Handles watchdesk-ng.web.app/<youtube-url> shortcuts
 │   │   ├── models/
 │   │   │   ├── course.ts                # Course interface & lesson relations
 │   │   │   ├── lesson.ts                # Lesson structure & completion state
@@ -200,7 +200,6 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:4200',
   'https://watchdesk-ng.web.app',
   'https://watchdesk-ng.firebaseapp.com',
-  'https://watchdesk.app',
 ]);
 
 function getCorsHeaders(request) {

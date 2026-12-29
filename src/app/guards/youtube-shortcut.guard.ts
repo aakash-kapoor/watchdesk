@@ -6,7 +6,7 @@ import { restoreGuestFromStorage, waitForAuthResolution } from './auth.guard';
 
 /**
  * Intercepts unknown paths like `/https://www.youtube.com/watch?v=...`
- * (the watchdesk.app/ browser shortcut) and opens them directly in `/player`.
+ * (the watchdesk-ng.web.app/ browser shortcut) and opens them directly in `/player`.
  */
 export const youtubeShortcutGuard: CanActivateFn = async (_route, state) => {
   const router = inject(Router);

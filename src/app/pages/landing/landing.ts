@@ -34,8 +34,8 @@ export class Landing {
       a: 'Yes! Simply paste any YouTube playlist link. WatchDesk parses all the videos in the playlist, organizes them into a Coursera-style lesson curriculum with completion checkboxes, and automatically saves your progress as you work through the modules.',
     },
     {
-      q: 'How does the watchdesk.app/ URL shortcut work?',
-      a: 'Whenever you find an educational lecture on YouTube, simply click your browser address bar and type watchdesk.app/ right in front of youtube.com (for example, watchdesk.app/https://youtube.com/watch?v=...). It immediately opens the video inside your clean workspace with zero extensions required.',
+      q: 'How does the watchdesk-ng.web.app/ URL shortcut work?',
+      a: 'Whenever you find an educational lecture on YouTube, simply click your browser address bar and type watchdesk-ng.web.app/ right in front of youtube.com (for example, watchdesk-ng.web.app/https://youtube.com/watch?v=...). It immediately opens the video inside your clean workspace with zero extensions required.',
     },
     {
       q: 'Do I need an account to use WatchDesk?',
@@ -53,7 +53,7 @@ export class Landing {
   ) {}
 
   copyShortcutUrl() {
-    navigator.clipboard.writeText('watchdesk.app/');
+    navigator.clipboard.writeText('watchdesk-ng.web.app/');
     this.copiedShortcut.set(true);
     setTimeout(() => this.copiedShortcut.set(false), 2000);
   }

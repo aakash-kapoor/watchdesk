@@ -22,6 +22,12 @@ describe('extractYouTubeIds', () => {
     expect(extractYouTubeIds('/watch?v=2w-bZacYy1k', { allowBareId: false })).toEqual({
       videoId: '2w-bZacYy1k',
     });
+
+    expect(
+      extractYouTubeIds('watchdesk-ng.web.app/https://www.youtube.com/watch?v=2w-bZacYy1k')
+    ).toEqual({
+      videoId: '2w-bZacYy1k',
+    });
   });
 
   it('ignores non-YouTube paths when allowBareId is false', () => {

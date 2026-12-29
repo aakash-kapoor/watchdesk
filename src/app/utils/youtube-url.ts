@@ -4,7 +4,7 @@ export interface ExtractedYouTubeIds {
 }
 
 /**
- * Extracts YouTube video and/or playlist IDs from full URLs, watchdesk.app/
+ * Extracts YouTube video and/or playlist IDs from full URLs, watchdesk-ng.web.app/
  * shortcut URLs, or bare IDs.
  */
 export function extractYouTubeIds(
@@ -15,9 +15,9 @@ export function extractYouTubeIds(
   let clean = input.trim();
   if (!clean) return null;
 
-  // Strip leading slash and "watchdesk.app/" prefix (including collapsed "https:/" from browser paths)
+  // Strip leading slash and "watchdesk-ng.web.app/" prefix (including collapsed "https:/" from browser paths)
   clean = clean.replace(/^\/+/, '');
-  clean = clean.replace(/^https?:\/+(www\.)?watchdesk\.app\//i, '');
+  clean = clean.replace(/^(?:https?:\/+)?(?:www\.)?watchdesk-ng\.web\.app\//i, '');
   clean = clean.replace(/^(https?:)\/+([^/])/i, '$1//$2');
   if (/^(watch|playlist)\?/i.test(clean)) {
     clean = `https://www.youtube.com/${clean}`;
