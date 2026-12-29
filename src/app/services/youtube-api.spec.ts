@@ -80,7 +80,7 @@ describe('YoutubeApi', () => {
   it('should fall back to demo transcript for CS50x Memory lecture when proxy fails', async () => {
     const fetchMock = vi.fn().mockRejectedValueOnce(new Error('network error'));
     vi.stubGlobal('fetch', fetchMock);
-    const lines = await service.getTranscript('2w-bZacYy1k');
+    const lines = await service.getTranscript('F9-yqoS7b8w');
     vi.unstubAllGlobals();
 
     expect(lines.length).toBeGreaterThan(5);

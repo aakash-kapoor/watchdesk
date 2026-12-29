@@ -48,7 +48,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   // Signals
   readonly isSingleVideoMode = signal<boolean>(false);
-  readonly currentVideoId = signal<string>('2w-bZacYy1k');
+  readonly currentVideoId = signal<string>('F9-yqoS7b8w');
   readonly currentPlaylistId = signal<string>('');
   readonly courseId = signal<string>('cs50x-2024');
   readonly courseTitle = signal<string>('CS50x — Introduction to Computer Science');

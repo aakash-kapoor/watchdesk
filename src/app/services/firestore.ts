@@ -431,12 +431,12 @@ export class FirestoreService {
       try {
         this.notes.set(JSON.parse(cached));
       } catch {}
-    } else if (videoId === '2w-bZacYy1k') {
+    } else if (videoId === 'F9-yqoS7b8w') {
       // Default demo notes for CS50x Memory lecture
       const demoNotes: Note[] = [
         {
           id: 'demo-1',
-          videoId: '2w-bZacYy1k',
+          videoId: 'F9-yqoS7b8w',
           courseId: 'cs50x-2024',
           uid: this.uid,
           text: 'Stack = local variables, automatically reclaimed. Heap = dynamic allocation via malloc, must free manually or memory leak.',
@@ -445,7 +445,7 @@ export class FirestoreService {
         },
         {
           id: 'demo-2',
-          videoId: '2w-bZacYy1k',
+          videoId: 'F9-yqoS7b8w',
           courseId: 'cs50x-2024',
           uid: this.uid,
           text: 'Segmentation fault occurs when accessing unauthorized memory addresses. NULL pointer dereference is the classic cause.',
@@ -454,7 +454,7 @@ export class FirestoreService {
         },
         {
           id: 'demo-3',
-          videoId: '2w-bZacYy1k',
+          videoId: 'F9-yqoS7b8w',
           courseId: 'cs50x-2024',
           uid: this.uid,
           text: 'int *p = &x means p stores the memory address of x. *p dereferences the pointer to access the value at that address.',
@@ -484,7 +484,7 @@ export class FirestoreService {
               fetched.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
               this.notes.set(fetched);
               this.saveNotesToStorage(videoId, fetched);
-            } else if (!snapshot.metadata?.fromCache && (hasSeenRemoteNotes || videoId !== '2w-bZacYy1k')) {
+            } else if (!snapshot.metadata?.fromCache && (hasSeenRemoteNotes || videoId !== 'F9-yqoS7b8w')) {
               this.notes.set([]);
               this.saveNotesToStorage(videoId, []);
             }
@@ -537,7 +537,7 @@ export class FirestoreService {
       } catch {
         this.tasks.set([]);
       }
-    } else if (videoId === '2w-bZacYy1k') {
+    } else if (videoId === 'F9-yqoS7b8w') {
       const demoTasks: Task[] = [
         { id: '1', text: 'Watch Lecture 4 on Pointers & Memory', completed: true },
         { id: '2', text: 'Implement swap function using pointer references', completed: false },
@@ -780,51 +780,52 @@ export class FirestoreService {
         id: 'cs50x-2024',
         title: 'CS50x — Introduction to Computer Science',
         description: 'Harvard University course on computer science concepts, C, Python, SQL, data structures, algorithms, and web development.',
-        thumbnailUrl: 'https://i.ytimg.com/vi/8hly31xKli0/hqdefault.jpg',
+        thumbnailUrl: 'https://i.ytimg.com/vi/3LPJfIKxwWc/hqdefault.jpg',
         playlistId: 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4',
         createdBy: 'cs50-harvard',
         isCommunity: true,
         createdAt: Date.now() - 10000000,
         lessons: [
-          { id: '1', videoId: '8hly31xKli0', title: 'Lecture 0 — Scratch & Computational Thinking', duration: '1h 14m', order: 0, completed: false },
-          { id: '2', videoId: 'zYierUhIFNQ', title: 'Lecture 1 — C & Compilation', duration: '2h 03m', order: 1, completed: false },
-          { id: '3', videoId: 'p3q548a3n30', title: 'Lecture 2 — Arrays & Memory Layout', duration: '1h 52m', order: 2, completed: false },
-          { id: '4', videoId: '4oqjcKGX1b4', title: 'Lecture 3 — Algorithms & Big O', duration: '1h 59m', order: 3, completed: false },
-          { id: '5', videoId: '2w-bZacYy1k', title: 'Lecture 4 — Memory & Pointers', duration: '2h 17m', order: 4, completed: false },
-          { id: '6', videoId: '55l-aZ7_OUT', title: 'Lecture 5 — Data Structures', duration: '2h 04m', order: 5, completed: false },
-          { id: '7', videoId: 'xP5q8n9Y42g', title: 'Lecture 6 — Python Scripting', duration: '1h 44m', order: 6, completed: false },
-          { id: '8', videoId: '0p4v8XqPq5M', title: 'Lecture 7 — SQL & Schemas', duration: '1h 38m', order: 7, completed: false },
+          { id: '1', videoId: '3LPJfIKxwWc', title: 'Lecture 0 — Scratch & Computational Thinking', duration: '2:04:55', order: 0, completed: false },
+          { id: '2', videoId: 'cwtpLIWylAw', title: 'Lecture 1 — C & Compilation', duration: '2:27:41', order: 1, completed: false },
+          { id: '3', videoId: '4vU4aEFmTSo', title: 'Lecture 2 — Arrays & Memory Layout', duration: '2:12:04', order: 2, completed: false },
+          { id: '4', videoId: 'jZzyERW7h1A', title: 'Lecture 3 — Algorithms & Big O', duration: '2:02:12', order: 3, completed: false },
+          { id: '5', videoId: 'F9-yqoS7b8w', title: 'Lecture 4 — Memory & Pointers', duration: '2:17:23', order: 4, completed: false },
+          { id: '6', videoId: '0euvEdPwQnQ', title: 'Lecture 5 — Data Structures', duration: '2:02:49', order: 5, completed: false },
+          { id: '7', videoId: 'EHi0RDZ31VA', title: 'Lecture 6 — Python Scripting', duration: '2:09:03', order: 6, completed: false },
+          { id: '8', videoId: '1RCMYG8RUSE', title: 'Lecture 7 — SQL & Schemas', duration: '2:14:05', order: 7, completed: false },
         ],
       },
       {
         id: 'angular-21-mastery',
-        title: 'Angular 21 & Signals Deep Dive',
-        description: 'Master modern Angular: standalone architecture, fine-grained signals, computed state, effects, and modern router features.',
-        thumbnailUrl: 'https://i.ytimg.com/vi/3qBXWUpoPHo/hqdefault.jpg',
-        playlistId: 'PL4cUxeGkcC9joIM91nLzd_qaH_AimmdAR',
+        title: 'Angular Tutorial for Beginners',
+        description: 'Master Angular fundamentals: components, templates, interpolation, data binding, services, and routing.',
+        thumbnailUrl: 'https://i.ytimg.com/vi/0eWrpsCLMJQ/hqdefault.jpg',
+        playlistId: 'PLC3y8-rFHvwhBRAgFinJR8KHIrCdTkZcZ',
         createdBy: 'community-dev',
         isCommunity: true,
         createdAt: Date.now() - 8000000,
         lessons: [
-          { id: 'a1', videoId: '3qBXWUpoPHo', title: 'Introduction to Angular 21 Standalone', duration: '18:30', order: 0, completed: false },
-          { id: 'a2', videoId: 'kJQP7kiw5Fk', title: 'Signals vs Observables in Practice', duration: '24:15', order: 1, completed: false },
-          { id: 'a3', videoId: 'gieEQFIfgYc', title: 'Computed Signals & Linked Signals', duration: '22:00', order: 2, completed: false },
-          { id: 'a4', videoId: 'W6NZfCO5SIk', title: 'Modern Routing & Deferrable Views', duration: '31:40', order: 3, completed: false },
+          { id: 'a1', videoId: '0eWrpsCLMJQ', title: 'Angular Tutorial - 1 - Introduction', duration: '6:16', order: 0, completed: false },
+          { id: 'a2', videoId: 'FVPGJHinItI', title: 'Angular Tutorial - 2 - Getting Started', duration: '4:15', order: 1, completed: false },
+          { id: 'a3', videoId: 'mDoHtD1hI3I', title: 'Angular Tutorial - 3 - Hello World App', duration: '7:53', order: 2, completed: false },
+          { id: 'a4', videoId: '16rQyEQtpyQ', title: 'Angular Tutorial - 4 - Components', duration: '13:22', order: 3, completed: false },
         ],
       },
       {
         id: 'ts-advanced-patterns',
-        title: 'TypeScript Advanced Patterns & Types',
-        description: 'Generics, conditional types, template literal types, mapped types, and type-safe architectures.',
-        thumbnailUrl: 'https://i.ytimg.com/vi/gieEQFIfgYc/hqdefault.jpg',
-        playlistId: 'PL0Zuz27SZ-6PRCpm9clX0WiBEMB70dWwd',
+        title: 'TypeScript Foundations & Strict Types',
+        description: 'Learn TypeScript setup, compilation, basic types, objects, arrays, and type-safe architectures.',
+        thumbnailUrl: 'https://i.ytimg.com/vi/2pZmKW9-I_k/hqdefault.jpg',
+        playlistId: 'PL4cUxeGkcC9gUgr39Q_yD6v-bSyMwKPUI',
         createdBy: 'community-dev',
         isCommunity: true,
         createdAt: Date.now() - 5000000,
         lessons: [
-          { id: 't1', videoId: 'gieEQFIfgYc', title: 'TypeScript Foundations & Strict Mode', duration: '28:10', order: 0, completed: false },
-          { id: 't2', videoId: '8aGhZQkoFbQ', title: 'Conditional Types & Infer Keyword', duration: '35:20', order: 1, completed: false },
-          { id: 't3', videoId: 'W6NZfCO5SIk', title: 'Type Guards & Brand Types', duration: '29:45', order: 2, completed: false },
+          { id: 't1', videoId: '2pZmKW9-I_k', title: 'TypeScript Tutorial #1 - Introduction & Setup', duration: '6:46', order: 0, completed: false },
+          { id: 't2', videoId: 'iTZ1-85I77c', title: 'TypeScript Tutorial #2 - Compiling TypeScript', duration: '10:31', order: 1, completed: false },
+          { id: 't3', videoId: '0DzDqtcxnz0', title: 'TypeScript Tutorial #3 - Type Basics', duration: '7:35', order: 2, completed: false },
+          { id: 't4', videoId: '157NopQ-chU', title: 'TypeScript Tutorial #4 - Objects & Arrays', duration: '7:36', order: 3, completed: false },
         ],
       },
     ];

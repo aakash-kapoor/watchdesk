@@ -42,8 +42,8 @@ describe('Landing', () => {
   });
 
   it('should extract YouTube video and playlist IDs', () => {
-    expect(component.extractYouTubeIds('https://www.youtube.com/watch?v=2w-bZacYy1k')).toEqual({
-      videoId: '2w-bZacYy1k',
+    expect(component.extractYouTubeIds('https://www.youtube.com/watch?v=F9-yqoS7b8w')).toEqual({
+      videoId: 'F9-yqoS7b8w',
     });
     expect(
       component.extractYouTubeIds(

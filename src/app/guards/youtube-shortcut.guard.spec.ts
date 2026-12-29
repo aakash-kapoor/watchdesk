@@ -38,13 +38,13 @@ describe('youtubeShortcutGuard', () => {
     const result = await TestBed.runInInjectionContext(() =>
       youtubeShortcutGuard(
         {} as ActivatedRouteSnapshot,
-        { url: '/https:/www.youtube.com/watch?v=2w-bZacYy1k' } as RouterStateSnapshot
+        { url: '/https:/www.youtube.com/watch?v=F9-yqoS7b8w' } as RouterStateSnapshot
       )
     );
 
     expect(loginAnonymouslyMock).toHaveBeenCalled();
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result as UrlTree)).toBe('/player?v=2w-bZacYy1k');
+    expect(router.serializeUrl(result as UrlTree)).toBe('/player?v=F9-yqoS7b8w');
   });
 
   it('redirects unknown non-YouTube paths to /', async () => {

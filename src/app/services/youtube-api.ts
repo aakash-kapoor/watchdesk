@@ -234,7 +234,7 @@ export class YoutubeApi {
     }
 
     // Offline/demo fallback for the featured CS50x Memory lecture
-    if (videoId === '2w-bZacYy1k') {
+    if (videoId === 'F9-yqoS7b8w') {
       return [
         { start: 0, dur: 18, text: 'Welcome back everyone. Today we are exploring memory, pointers, and how computers store data.' },
         { start: 18, dur: 24, text: 'Up until now, variables like int x = 5 felt like magical boxes that hold values.' },

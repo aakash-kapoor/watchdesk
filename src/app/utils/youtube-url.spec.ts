@@ -2,8 +2,8 @@ import { extractYouTubeIds } from './youtube-url';
 
 describe('extractYouTubeIds', () => {
   it('extracts video and playlist IDs from standard and shortcut URLs', () => {
-    expect(extractYouTubeIds('https://www.youtube.com/watch?v=2w-bZacYy1k')).toEqual({
-      videoId: '2w-bZacYy1k',
+    expect(extractYouTubeIds('https://www.youtube.com/watch?v=F9-yqoS7b8w')).toEqual({
+      videoId: 'F9-yqoS7b8w',
     });
 
     expect(extractYouTubeIds('https://youtu.be/8hly31xKli0')).toEqual({
@@ -19,14 +19,14 @@ describe('extractYouTubeIds', () => {
       videoId: '8hly31xKli0',
     });
 
-    expect(extractYouTubeIds('/watch?v=2w-bZacYy1k', { allowBareId: false })).toEqual({
-      videoId: '2w-bZacYy1k',
+    expect(extractYouTubeIds('/watch?v=F9-yqoS7b8w', { allowBareId: false })).toEqual({
+      videoId: 'F9-yqoS7b8w',
     });
 
     expect(
-      extractYouTubeIds('watchdesk-ng.web.app/https://www.youtube.com/watch?v=2w-bZacYy1k')
+      extractYouTubeIds('watchdesk-ng.web.app/https://www.youtube.com/watch?v=F9-yqoS7b8w')
     ).toEqual({
-      videoId: '2w-bZacYy1k',
+      videoId: 'F9-yqoS7b8w',
     });
   });
 

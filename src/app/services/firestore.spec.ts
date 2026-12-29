@@ -240,7 +240,7 @@ describe('FirestoreService', () => {
     localStorage.setItem('watchdesk_bookmarks_guest_old', JSON.stringify(['cs50x-2024']));
     localStorage.setItem(
       'watchdesk_resume_guest_old',
-      JSON.stringify({ '2w-bZacYy1k': 310 })
+      JSON.stringify({ 'F9-yqoS7b8w': 310 })
     );
     localStorage.setItem(
       'watchdesk_courses_guest_old',
@@ -264,7 +264,7 @@ describe('FirestoreService', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(service.bookmarks()).toContain('cs50x-2024');
-    expect(service.getResumeTime('2w-bZacYy1k')).toBe(310);
+    expect(service.getResumeTime('F9-yqoS7b8w')).toBe(310);
     expect(service.communityCourses().some((c) => c.id === 'course_guest_1')).toBe(true);
     expect(localStorage.getItem('watchdesk_bookmarks_guest_old')).toBeNull();
   });

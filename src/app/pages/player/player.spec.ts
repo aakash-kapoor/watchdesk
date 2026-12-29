@@ -22,7 +22,7 @@ describe('Player', () => {
     localStorage.clear();
     localStorage.setItem(
       'watchdesk_resume_guest',
-      JSON.stringify({ '2w-bZacYy1k': { time: 185, updatedAt: Date.now() } })
+      JSON.stringify({ 'F9-yqoS7b8w': { time: 185, updatedAt: Date.now() } })
     );
 
     currentTimeSignal = signal(0);
@@ -37,7 +37,7 @@ describe('Player', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            queryParams: of({ v: '2w-bZacYy1k' }),
+            queryParams: of({ v: 'F9-yqoS7b8w' }),
           },
         },
         {
@@ -62,7 +62,7 @@ describe('Player', () => {
           useValue: {
             getTranscript: vi.fn().mockResolvedValue([]),
             getVideoDetails: vi.fn().mockResolvedValue({
-              id: '2w-bZacYy1k',
+              id: 'F9-yqoS7b8w',
               title: 'Lecture 4 — Memory',
               duration: '2:17:00',
               thumbnailUrl: '',
@@ -78,8 +78,8 @@ describe('Player', () => {
             notes: signal<Note[]>([
               {
                 id: 'n1',
-                videoId: '2w-bZacYy1k',
-                courseId: 'video_2w-bZacYy1k',
+                videoId: 'F9-yqoS7b8w',
+                courseId: 'video_F9-yqoS7b8w',
                 uid: 'guest',
                 text: 'Original note',
                 timestamp: 120,
@@ -121,7 +121,7 @@ describe('Player', () => {
   it('should create and resume from saved playback timestamp', () => {
     expect(component).toBeTruthy();
     expect(component.resumedFromSeconds()).toBe(185);
-    expect(initPlayerMock).toHaveBeenCalledWith('yt-player-target', '2w-bZacYy1k', true, 185);
+    expect(initPlayerMock).toHaveBeenCalledWith('yt-player-target', 'F9-yqoS7b8w', true, 185);
   });
 
   it('should parse chapters from video description and track active chapter', () => {
