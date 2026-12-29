@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +11,7 @@ import { FirestoreService } from '../../services/firestore';
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
-export class Profile implements OnInit {
+export class Profile implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly firestore = inject(FirestoreService);
 
@@ -22,6 +22,11 @@ export class Profile implements OnInit {
   readonly savedProfile = signal<boolean>(false);
   readonly savedPrefs = signal<boolean>(false);
   readonly profileError = signal<string>('');
+  readonly displayAuditedCount = signal<number>(0);
+  readonly displayCompletedCount = signal<number>(0);
+  readonly displayBookmarksCount = signal<number>(0);
+  readonly displayNotesCount = signal<number>(0);
+  private rafHandles = new Set<number>();
 
   readonly isGuest = computed(() => !!this.auth.currentUser()?.isAnonymous);
 
@@ -56,12 +61,61 @@ export class Profile implements OnInit {
         this.defaultAutoAdvance = prefs.defaultAutoAdvance;
       }
     });
+
+    effect(() => {
+      const audited = this.auditedCoursesCount();
+      const completed = this.completedLessonsCount();
+      const bookmarks = this.bookmarkedCount();
+      const notes = this.savedNotesCount();
+      untracked(() => {
+        this.animateCounter(this.displayAuditedCount, audited);
+        this.animateCounter(this.displayCompletedCount, completed);
+        this.animateCounter(this.displayBookmarksCount, bookmarks);
+        this.animateCounter(this.displayNotesCount, notes);
+      });
+    });
   }
 
   ngOnInit() {
     if (!this.displayName) {
       this.displayName = this.auth.currentUser()?.displayName || 'Guest Learner';
     }
+  }
+
+  ngOnDestroy() {
+    for (const id of this.rafHandles) {
+      cancelAnimationFrame(id);
+    }
+    this.rafHandles.clear();
+  }
+
+  private animateCounter(targetSignal: { set(v: number): void; (): number }, target: number) {
+    if (
+      typeof window === 'undefined' ||
+      typeof requestAnimationFrame === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      target <= 0
+    ) {
+      targetSignal.set(target);
+      return;
+    }
+
+    const startVal = targetSignal();
+    const startTime = performance.now();
+    const duration = 420;
+
+    const tick = (now: number) => {
+      const elapsed = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - elapsed, 3);
+      targetSignal.set(Math.round(startVal + (target - startVal) * eased));
+      if (elapsed < 1) {
+        const id = requestAnimationFrame(tick);
+        this.rafHandles.add(id);
+      }
+    };
+
+    const id = requestAnimationFrame(tick);
+    this.rafHandles.add(id);
   }
 
   getUserInitials(): string {

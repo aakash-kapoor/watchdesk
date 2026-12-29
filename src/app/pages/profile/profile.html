@@ -35,11 +35,11 @@
     </div>
 
     <!-- Mobile Sub-Nav -->
-    <nav class="flex md:hidden items-center gap-1.5 px-4 pb-2.5 text-xs overflow-x-auto no-scrollbar">
-      <a routerLink="/dashboard" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Dashboard</a>
-      <a routerLink="/library" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Library</a>
-      <a routerLink="/search" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Search</a>
-      <a routerLink="/profile" class="flex-1 text-center px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold whitespace-nowrap">Profile</a>
+    <nav class="flex md:hidden items-center gap-1 px-3 pb-2.5 text-[11px] overflow-x-auto no-scrollbar">
+      <a routerLink="/dashboard" class="flex-1 text-center px-2 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Dashboard</a>
+      <a routerLink="/library" class="flex-1 text-center px-2 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Library</a>
+      <a routerLink="/search" class="flex-1 text-center px-2 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Search</a>
+      <a routerLink="/profile" class="flex-1 text-center px-2 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold whitespace-nowrap">Profile</a>
     </nav>
   </header>
 
@@ -51,7 +51,7 @@
     </div>
 
     <!-- Account & Cloud Sync Status Card -->
-    <section class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#10201b] via-[#0b1613] to-[#08100e] border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+    <section class="animate-fade-up p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#10201b] via-[#0b1613] to-[#08100e] border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
       <div class="flex items-center gap-4 min-w-0">
         <div class="w-14 h-14 rounded-2xl bg-[#E1F5EE] text-[#0F6E56] font-display font-bold text-lg flex items-center justify-center flex-shrink-0 shadow-md">
           {{ getUserInitials() }}
@@ -97,13 +97,13 @@
     </section>
 
     <!-- Learning Stats -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <section class="animate-fade-up delay-75 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="app-card rounded-2xl p-4">
         <div class="text-xs text-[#9cb4ad] mb-1 flex items-center gap-1.5">
           <i class="ti ti-books text-[#34d399]"></i>
           <span>Audited Courses</span>
         </div>
-        <div class="font-display text-2xl font-bold text-white">{{ auditedCoursesCount() }}</div>
+        <div class="font-display text-2xl font-bold text-white">{{ displayAuditedCount() }}</div>
       </div>
 
       <div class="app-card rounded-2xl p-4">
@@ -111,7 +111,7 @@
           <i class="ti ti-circle-check text-[#34d399]"></i>
           <span>Lessons Done</span>
         </div>
-        <div class="font-display text-2xl font-bold text-white">{{ completedLessonsCount() }}</div>
+        <div class="font-display text-2xl font-bold text-white">{{ displayCompletedCount() }}</div>
       </div>
 
       <div class="app-card rounded-2xl p-4">
@@ -119,7 +119,7 @@
           <i class="ti ti-bookmark text-[#34d399]"></i>
           <span>Bookmarks</span>
         </div>
-        <div class="font-display text-2xl font-bold text-white">{{ bookmarkedCount() }}</div>
+        <div class="font-display text-2xl font-bold text-white">{{ displayBookmarksCount() }}</div>
       </div>
 
       <div class="app-card rounded-2xl p-4">
@@ -127,12 +127,12 @@
           <i class="ti ti-notes text-[#34d399]"></i>
           <span>Saved Notes</span>
         </div>
-        <div class="font-display text-2xl font-bold text-white">{{ savedNotesCount() }}</div>
+        <div class="font-display text-2xl font-bold text-white">{{ displayNotesCount() }}</div>
       </div>
     </section>
 
     <!-- Profile & Playback Settings -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+    <div class="animate-fade-up delay-150 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
       <!-- Display Name Form -->
       <section class="p-5 sm:p-6 rounded-2xl bg-[#0a1311]/95 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] space-y-4">
         <div>
@@ -153,7 +153,7 @@
           }
           <button
             type="submit"
-            class="btn-primary text-white text-xs font-semibold px-4 py-2 rounded-xl inline-flex items-center gap-1.5">
+            class="w-full sm:w-auto justify-center btn-primary text-white text-xs font-semibold px-4 py-2 rounded-xl inline-flex items-center gap-1.5">
             <i [class]="savedProfile() ? 'ti ti-check' : 'ti ti-device-floppy'" class="text-sm"></i>
             <span>{{ savedProfile() ? 'Saved' : 'Save Name' }}</span>
           </button>
@@ -196,7 +196,7 @@
           <button
             type="button"
             (click)="savePreferences()"
-            class="btn-primary text-white text-xs font-semibold px-4 py-2 rounded-xl inline-flex items-center gap-1.5">
+            class="w-full sm:w-auto justify-center btn-primary text-white text-xs font-semibold px-4 py-2 rounded-xl inline-flex items-center gap-1.5">
             <i [class]="savedPrefs() ? 'ti ti-check' : 'ti ti-settings-check'" class="text-sm"></i>
             <span>{{ savedPrefs() ? 'Preferences Saved' : 'Save Preferences' }}</span>
           </button>

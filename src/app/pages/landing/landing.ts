@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +11,9 @@ import { classifyStudyInput, extractYouTubeIds } from '../../utils/youtube-url';
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
-export class Landing {
+export class Landing implements OnInit, AfterViewInit, OnDestroy {
+  private elRef = inject(ElementRef<HTMLElement>);
+
   urlInput = '';
   errorMessage = signal<string>('');
   isSubmitting = signal<boolean>(false);
@@ -19,6 +21,17 @@ export class Landing {
   faqOpenIndex = signal<number | null>(null);
   previewTab = signal<'transcript' | 'summary' | 'tasks'>('transcript');
   mobileMenuOpen = signal<boolean>(false);
+
+  private readonly placeholderHints = [
+    'Search a topic (e.g. linear algebra) or paste a YouTube URL...',
+    'Paste a YouTube playlist URL to audit a full course...',
+    'Try searching: Generative AI, System Design, CS50x...',
+    'Prepend watchdesk-ng.web.app/ to any YouTube link...',
+  ];
+  readonly heroPlaceholder = signal<string>(this.placeholderHints[0]);
+  private placeholderIndex = 0;
+  private placeholderTimer: ReturnType<typeof setInterval> | null = null;
+  private revealObserver: IntersectionObserver | null = null;
 
   readonly searchTopics = [
     'Computer Science',
@@ -52,6 +65,69 @@ export class Landing {
     public auth: AuthService,
     private router: Router
   ) {}
+
+  ngOnInit() {
+    if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      this.placeholderTimer = setInterval(() => {
+        if (!this.urlInput.trim()) {
+          this.placeholderIndex = (this.placeholderIndex + 1) % this.placeholderHints.length;
+          this.heroPlaceholder.set(this.placeholderHints[this.placeholderIndex]);
+        }
+      }, 3400);
+    }
+  }
+
+  ngAfterViewInit() {
+    if (
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const targets = Array.from(
+      this.elRef.nativeElement.querySelectorAll('.reveal-on-scroll')
+    ) as HTMLElement[];
+
+    this.revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('reveal-pending');
+            entry.target.classList.add('revealed');
+            this.revealObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -30px 0px', threshold: 0.05 }
+    );
+
+    for (const el of targets) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.92) {
+        el.classList.add('reveal-pending');
+        this.revealObserver.observe(el);
+      }
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.placeholderTimer) {
+      clearInterval(this.placeholderTimer);
+      this.placeholderTimer = null;
+    }
+    this.revealObserver?.disconnect();
+    this.revealObserver = null;
+  }
+
+  onCardMouseMove(event: MouseEvent) {
+    const card = event.currentTarget as HTMLElement | null;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+    card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+  }
 
   copyShortcutUrl() {
     navigator.clipboard.writeText('watchdesk-ng.web.app/');

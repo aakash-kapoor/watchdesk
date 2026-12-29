@@ -102,7 +102,7 @@
     </div>
 
     <!-- Welcome Greeting & Quick Start Banner -->
-    <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#11221d] via-[#0b1613] to-[#08100e] border border-emerald-400/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_50px_-18px_rgba(0,0,0,0.8)]">
+    <div class="animate-fade-up p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#11221d] via-[#0b1613] to-[#08100e] border border-emerald-400/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_50px_-18px_rgba(0,0,0,0.8)]">
       <div class="min-w-0">
         <h1 class="font-display text-lg sm:text-2xl font-bold tracking-tight text-white mb-1.5 flex flex-wrap items-center gap-2.5">
           <span>Welcome back, {{ auth.currentUser()?.displayName || 'Learner' }}</span>
@@ -141,10 +141,11 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        @for (course of inProgressCourses(); track course.id) {
+        @for (course of inProgressCourses(); track course.id; let idx = $index) {
           <div
             (click)="resumeCourse(course)"
-            class="app-card group cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
+            [style.animation-delay.ms]="idx < 6 ? idx * 45 : 270"
+            class="app-card animate-card-enter group cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
             <div>
               <div class="relative rounded-xl overflow-hidden h-36 mb-3.5 bg-[#040807] border border-white/6">
                 <img [src]="course.thumbnailUrl" [alt]="course.title" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -153,8 +154,8 @@
                   <button
                     (click)="toggleBookmark($event, course.id)"
                     [title]="isBookmarked(course.id) ? 'Remove bookmark' : 'Bookmark course'"
-                    class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-[#34d399] flex items-center justify-center transition-colors backdrop-blur-sm">
-                    <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#34d399]' : 'ti ti-bookmark'"></i>
+                    class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-[#34d399] flex items-center justify-center transition-colors backdrop-blur-sm active:scale-90">
+                    <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#34d399] animate-check-pop' : 'ti ti-bookmark'"></i>
                   </button>
                   <button
                     (click)="removeFromContinueLearning($event, course.id)"
@@ -181,7 +182,7 @@
             <div>
               <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2.5">
                 <div
-                  class="h-full bg-gradient-to-r from-[#1D9E75] to-[#34d399] rounded-full transition-all duration-500"
+                  class="h-full bg-gradient-to-r from-[#1D9E75] to-[#34d399] rounded-full transition-all duration-500 animate-progress-fill"
                   [style.width.%]="getCourseProgress(course.id)">
                 </div>
               </div>

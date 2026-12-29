@@ -5,7 +5,7 @@
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <a routerLink="/dashboard" class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 group" title="Return to Dashboard">
           <img src="favicon.svg" alt="WatchDesk Logo" class="w-6 h-6 object-contain drop-shadow-[0_0_8px_rgba(52,211,153,0.45)] group-hover:scale-105 transition-transform" />
-          <span class="font-display font-bold text-sm sm:text-base tracking-tight text-white">WatchDesk</span>
+          <span class="hidden min-[390px]:inline font-display font-bold text-sm sm:text-base tracking-tight text-white">WatchDesk</span>
         </a>
 
         <div class="w-[1px] h-5 bg-white/10 mx-1 hidden sm:block"></div>
@@ -55,17 +55,16 @@
             type="button"
             (click)="auditCourse()"
             title="Audit this course to save it to your Dashboard & track progress"
-            class="text-[11px] font-semibold btn-primary text-white px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1.5 whitespace-nowrap">
+            class="hidden sm:flex text-[11px] font-semibold btn-primary text-white px-3 py-1.5 rounded-full items-center gap-1.5 whitespace-nowrap">
             <i class="ti ti-plus text-xs"></i>
-            <span class="hidden sm:inline">Audit Course</span>
-            <span class="sm:hidden">Audit</span>
+            <span>Audit Course</span>
           </button>
         } @else {
           <button
             type="button"
             (click)="dropCourse()"
             title="Course audited — click to remove from Library"
-            class="text-[11px] font-semibold text-[#34d399] hover:text-rose-400 bg-emerald-500/15 hover:bg-rose-500/15 border border-emerald-400/25 hover:border-rose-400/30 px-2.5 py-1 rounded-full flex items-center gap-1 transition-colors whitespace-nowrap">
+            class="text-[11px] font-semibold text-[#34d399] hover:text-rose-400 bg-emerald-500/15 hover:bg-rose-500/15 border border-emerald-400/25 hover:border-rose-400/30 px-2 sm:px-2.5 py-1 rounded-full flex items-center gap-1 transition-colors whitespace-nowrap">
             <i class="ti ti-check text-xs"></i>
             <span class="hidden sm:inline">Audited</span>
           </button>
@@ -74,8 +73,8 @@
         <button
           (click)="toggleBookmark()"
           [title]="isCourseBookmarked() ? 'Remove Bookmark' : 'Bookmark Course'"
-          class="w-8 h-8 rounded-lg hover:bg-white/8 text-[#9cb1ab] hover:text-[#34d399] flex items-center justify-center transition-colors">
-          <i [class]="isCourseBookmarked() ? 'ti ti-bookmark-filled text-[#34d399]' : 'ti ti-bookmark'" class="text-base"></i>
+          class="w-8 h-8 rounded-lg hover:bg-white/8 text-[#9cb1ab] hover:text-[#34d399] flex items-center justify-center transition-colors active:scale-90">
+          <i [class]="(isCourseBookmarked() ? 'ti ti-bookmark-filled text-[#34d399] animate-check-pop' : 'ti ti-bookmark') + ' text-base'"></i>
         </button>
 
         @if (auth.currentUser()?.isAnonymous) {
@@ -154,7 +153,7 @@
           <!-- Progress Bar -->
           <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2.5">
             <div
-              class="h-full bg-[#1D9E75] rounded-full transition-all duration-300"
+              class="h-full bg-gradient-to-r from-[#1D9E75] to-[#34d399] rounded-full transition-all duration-300 animate-progress-fill"
               [style.width.%]="progressPercent()">
             </div>
           </div>
@@ -175,6 +174,7 @@
                 (click)="toggleLessonCompletion(lesson, $event)"
                 [class.bg-[#1D9E75]]="lesson.completed"
                 [class.text-white]="lesson.completed"
+                [class.animate-check-pop]="lesson.completed"
                 [class.bg-[#1D9E75]/20]="!lesson.completed && activeLessonId() === lesson.id"
                 [class.text-[#1D9E75]]="!lesson.completed && activeLessonId() === lesson.id"
                 [class.ring-1]="activeLessonId() === lesson.id"
@@ -243,13 +243,13 @@
         <!-- Centered Audit Course Modal Popup (when course is not yet audited) -->
         @if (!isAudited() && !firestore.isSyncing()) {
           <div
-            class="fixed inset-0 z-50 bg-[#040807]/80 backdrop-blur-md flex items-center justify-center p-4"
+            class="animate-fade-in fixed inset-0 z-50 bg-[#040807]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-labelledby="audit-modal-title">
-            <div class="max-w-md w-full rounded-2xl bg-[#0b1512] border border-white/12 overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)]">
+            <div class="animate-modal-pop max-w-md w-full max-h-[92dvh] overflow-y-auto rounded-2xl bg-[#0b1512] border border-white/12 shadow-[0_32px_90px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)]">
               <!-- Course Thumbnail Banner -->
-              <div class="relative aspect-video w-full bg-[#040807] overflow-hidden">
+              <div class="relative aspect-video max-h-44 sm:max-h-56 w-full bg-[#040807] overflow-hidden">
                 @if (auditPreviewThumbnail()) {
                   <img
                     [src]="auditPreviewThumbnail()"
@@ -311,17 +311,17 @@
                   <span>Auditing adds this course to your Library &amp; Dashboard and saves your learning progress.</span>
                 </div>
 
-                <div class="flex items-center justify-end gap-2.5">
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2.5">
                   <button
                     type="button"
                     (click)="cancelAuditGate()"
-                    class="px-4 py-2 rounded-xl border border-white/12 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-[#d1ddd9] hover:text-white transition-colors">
+                    class="px-4 py-2.5 sm:py-2 rounded-xl border border-white/12 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-[#d1ddd9] hover:text-white transition-colors">
                     Not now
                   </button>
                   <button
                     type="button"
                     (click)="auditCourse()"
-                    class="px-5 py-2 rounded-xl btn-primary text-white text-xs sm:text-sm font-semibold">
+                    class="px-5 py-2.5 sm:py-2 rounded-xl btn-primary text-white text-xs sm:text-sm font-semibold">
                     Audit course
                   </button>
                 </div>
@@ -356,7 +356,7 @@
 
               <button
                 (click)="togglePlay()"
-                class="w-8 h-8 rounded-full btn-primary text-white flex items-center justify-center flex-shrink-0"
+                class="w-8 h-8 rounded-full btn-primary text-white flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"
                 [title]="isPlaying() ? 'Pause' : 'Play'">
                 <i [class]="isPlaying() ? 'ti ti-player-pause' : 'ti ti-player-play'" class="text-sm"></i>
               </button>
@@ -422,7 +422,7 @@
               </button>
 
               @if (showSpeedMenu()) {
-                <div class="absolute bottom-8 right-0 bg-[#0c1513] border border-white/10 rounded-lg p-1 shadow-xl flex flex-col gap-0.5 z-40 text-xs">
+                <div class="animate-modal-pop origin-bottom-right absolute bottom-8 right-0 bg-[#0c1513] border border-white/10 rounded-lg p-1 shadow-xl flex flex-col gap-0.5 z-40 text-xs">
                   @for (rate of [0.75, 1, 1.25, 1.5, 1.75, 2]; track rate) {
                     <button
                       (click)="setSpeed(rate)"
@@ -483,7 +483,7 @@
         <!-- Tab Body -->
         <div class="flex-1 leading-relaxed">
           @if (centerTab() === 'overview') {
-            <div class="space-y-3">
+            <div class="space-y-3 animate-fade-in">
               <span class="text-[10px] font-semibold text-[#1D9E75] uppercase tracking-wider block">Current Lesson</span>
               @if (currentVideoDescription()) {
                 <div class="p-4 bg-[#0c1513] border border-white/8 rounded-xl">
@@ -500,11 +500,12 @@
           }
 
           @if (centerTab() === 'summary') {
-            <div class="space-y-4 max-w-2xl">
+            <div class="space-y-4 max-w-2xl animate-fade-in">
               @if (isLoadingVideoDetails()) {
-                <div class="flex items-center gap-2 text-xs text-[#9cb1ab] py-4">
-                  <div class="w-4 h-4 border-2 border-[#1D9E75] border-t-transparent rounded-full animate-spin"></div>
-                  <span>Loading chapters & summary...</span>
+                <div class="space-y-2 py-2">
+                  <div class="h-10 rounded-xl skeleton-shimmer"></div>
+                  <div class="h-10 rounded-xl skeleton-shimmer"></div>
+                  <div class="h-10 rounded-xl skeleton-shimmer"></div>
                 </div>
               } @else {
                 @if (chapters().length > 0) {
@@ -587,12 +588,11 @@
 
     <!-- RIGHT PANEL: Learning Tools with Focus Room Rail -->
     <aside
-      [class]="(mobileTab() === 'notes' ? 'flex' : 'hidden lg:flex') + (isRightSidebarCollapsed() ? ' w-full lg:w-14' : ' w-full lg:w-[330px] xl:w-[380px]') + ' flex-shrink-0 border-l border-white/8 bg-[#0a1311] flex-row relative transition-all min-h-0'">
+      [class]="(mobileTab() === 'notes' ? 'flex' : 'hidden lg:flex') + (isRightSidebarCollapsed() ? ' w-full lg:w-14' : ' w-full lg:w-[330px] xl:w-[380px]') + ' flex-shrink-0 border-l border-white/8 bg-[#0a1311] flex-row relative transition-[width] duration-200 ease-out min-h-0 overflow-hidden'">
       
       <!-- Main Learning Tool Content -->
       <div
-        [class.lg:hidden]="isRightSidebarCollapsed()"
-        class="flex-1 flex flex-col min-w-0 h-full">
+        [class]="(isRightSidebarCollapsed() ? 'lg:w-0 lg:flex-none lg:opacity-0 lg:pointer-events-none' : 'flex-1 lg:opacity-100') + ' flex flex-col min-w-0 h-full overflow-hidden transition-opacity duration-150'">
         <!-- Tools Header -->
         <div class="p-4 border-b border-white/8 flex items-center justify-between">
           <div>
@@ -616,6 +616,7 @@
           
           <!-- NOTES TOOL -->
           @if (rightToolTab() === 'notes') {
+            <div class="animate-fade-in space-y-3">
             <!-- Note Form (Focus Room Prominent Style) -->
             <div class="p-3 bg-[#0c1513] border border-white/8 rounded-xl space-y-2.5">
               <div class="flex items-center justify-between text-xs">
@@ -654,7 +655,7 @@
                       (click)="copyNotesMarkdown()"
                       title="Copy notes as Markdown"
                       class="text-[10px] px-2 py-0.5 rounded bg-[#0c1513] border border-white/10 text-[#9cb1ab] hover:text-white hover:border-[#1D9E75]/50 flex items-center gap-1 transition-colors">
-                      <i [class]="copiedMarkdown() ? 'ti ti-check text-[#1D9E75]' : 'ti ti-copy'" class="text-[11px]"></i>
+                      <i [class]="(copiedMarkdown() ? 'ti ti-check text-[#1D9E75] animate-check-pop' : 'ti ti-copy') + ' text-[11px]'"></i>
                       <span>{{ copiedMarkdown() ? 'Copied' : 'Copy MD' }}</span>
                     </button>
                     <button
@@ -671,7 +672,7 @@
 
               <div class="space-y-2">
                 @for (note of notes(); track note.id) {
-                  <div class="p-2.5 bg-[#0c1513] border border-white/8 rounded-lg hover:border-[#1D9E75]/30 transition-all group">
+                  <div class="animate-note-enter p-2.5 bg-[#0c1513] border border-white/8 rounded-lg hover:border-[#1D9E75]/30 transition-all group">
                     <div class="flex items-center justify-between mb-1">
                       <button
                         (click)="seekTo(note.timestamp)"
@@ -736,11 +737,12 @@
                 }
               </div>
             </div>
+            </div>
           }
 
           <!-- TRANSCRIPT TOOL -->
           @if (rightToolTab() === 'transcript') {
-            <div class="space-y-2">
+            <div class="space-y-2 animate-fade-in">
               @if (isLoadingTranscript()) {
                 <div class="flex flex-col items-center justify-center py-10 gap-2 text-xs text-[#9cb1ab]">
                   <div class="w-5 h-5 border-2 border-[#1D9E75] border-t-transparent rounded-full animate-spin"></div>
@@ -822,7 +824,7 @@
 
           <!-- TO-DO TOOL -->
           @if (rightToolTab() === 'tasks') {
-            <div class="space-y-3">
+            <div class="space-y-3 animate-fade-in">
               <!-- Add Task Input -->
               <div class="flex items-center gap-2">
                 <input
@@ -842,7 +844,7 @@
               <!-- Tasks List -->
               <div class="space-y-1.5">
                 @for (task of tasks(); track task.id) {
-                  <div class="flex items-center justify-between p-2.5 bg-[#0c1513] border border-white/8 rounded-lg group hover:border-[#1D9E75]/30 transition-colors">
+                  <div class="animate-note-enter flex items-center justify-between p-2.5 bg-[#0c1513] border border-white/8 rounded-lg group hover:border-[#1D9E75]/30 transition-colors">
                     <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                       <input
                         type="checkbox"
