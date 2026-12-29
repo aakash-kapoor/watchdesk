@@ -53,9 +53,9 @@ describe('FirestoreService', () => {
     service = TestBed.inject(FirestoreService);
   });
 
-  it('should be created with default courses and empty progress', () => {
+  it('should be created with empty courses and empty progress', () => {
     expect(service).toBeTruthy();
-    expect(service.getCommunityCourses()().length).toBeGreaterThan(0);
+    expect(service.getCommunityCourses()()).toEqual([]);
     expect(service.getProgress('unknown-course')).toEqual({
       completedLessons: [],
       progressPercent: 0,
@@ -109,18 +109,28 @@ describe('FirestoreService', () => {
     );
   });
 
-  it('should remove course progress without deleting default courses', async () => {
+  it('should remove course progress without deleting saved course', async () => {
     currentUserSignal.set({ uid: 'user-1', isAnonymous: false });
     TestBed.flushEffects();
 
-    await service.saveProgress('cs50x-2024', '1', true, 8);
-    expect(service.progressMap()['cs50x-2024']).toBeTruthy();
+    await service.saveCommunityCourse({
+      id: 'course_saved_1',
+      title: 'Saved Course',
+      description: 'Saved',
+      thumbnailUrl: '',
+      lessons: [],
+      createdBy: 'user-1',
+      isCommunity: false,
+      createdAt: Date.now(),
+    });
+    await service.saveProgress('course_saved_1', '1', true, 8);
+    expect(service.progressMap()['course_saved_1']).toBeTruthy();
 
-    await service.deleteCourse('cs50x-2024');
+    await service.removeCourseProgress('course_saved_1');
 
-    expect(service.progressMap()['cs50x-2024']).toBeUndefined();
-    expect(service.communityCourses().some((c) => c.id === 'cs50x-2024')).toBe(true);
-    expect(deleteDocMock).toHaveBeenCalledWith({ path: 'users/user-1/progress/cs50x-2024' });
+    expect(service.progressMap()['course_saved_1']).toBeUndefined();
+    expect(service.communityCourses().some((c) => c.id === 'course_saved_1')).toBe(true);
+    expect(deleteDocMock).toHaveBeenCalledWith({ path: 'users/user-1/progress/course_saved_1' });
   });
 
   it('should delete user-created courses from communityCourses and Firestore', async () => {

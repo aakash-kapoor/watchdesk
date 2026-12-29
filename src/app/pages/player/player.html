@@ -50,6 +50,27 @@
           <i class="ti ti-search text-base"></i>
         </a>
 
+        @if (!isAudited()) {
+          <button
+            type="button"
+            (click)="auditCourse()"
+            title="Audit this course to save it to your Dashboard & track progress"
+            class="text-[11px] font-semibold btn-primary text-white px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1.5 whitespace-nowrap">
+            <i class="ti ti-plus text-xs"></i>
+            <span class="hidden sm:inline">Audit Course</span>
+            <span class="sm:hidden">Audit</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="dropCourse()"
+            title="Course audited — click to remove from Library"
+            class="text-[11px] font-semibold text-[#34d399] hover:text-rose-400 bg-emerald-500/15 hover:bg-rose-500/15 border border-emerald-400/25 hover:border-rose-400/30 px-2.5 py-1 rounded-full flex items-center gap-1 transition-colors whitespace-nowrap">
+            <i class="ti ti-check text-xs"></i>
+            <span class="hidden sm:inline">Audited</span>
+          </button>
+        }
+
         <button
           (click)="toggleBookmark()"
           [title]="isCourseBookmarked() ? 'Remove Bookmark' : 'Bookmark Course'"
@@ -201,7 +222,110 @@
         <div class="rounded-t-xl overflow-hidden bg-black aspect-video w-full shadow-2xl border-t border-x border-white/10 relative flex-shrink-0">
           <!-- YouTube IFrame container -->
           <div id="yt-player-target" class="w-full h-full"></div>
+
+          @if (!isAudited()) {
+            <div class="absolute inset-0 bg-[#040807]/95 flex flex-col items-center justify-center p-4 text-center">
+              <i class="ti ti-lock text-2xl text-[#34d399] mb-2"></i>
+              <p class="text-xs text-[#9cb4ad]">Audit this course to unlock video playback.</p>
+              <button
+                type="button"
+                (click)="auditCourse()"
+                class="mt-3 text-xs font-semibold btn-primary text-white px-4 py-2 rounded-xl">
+                Audit Course
+              </button>
+            </div>
+          }
         </div>
+
+        <!-- Centered Audit Course Modal Popup (when course is not yet audited) -->
+        @if (!isAudited()) {
+          <div
+            class="fixed inset-0 z-50 bg-[#040807]/80 backdrop-blur-md flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="audit-modal-title">
+            <div class="max-w-md w-full rounded-2xl bg-[#0b1512] border border-white/12 overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <!-- Course Thumbnail Banner -->
+              <div class="relative aspect-video w-full bg-[#040807] overflow-hidden">
+                @if (auditPreviewThumbnail()) {
+                  <img
+                    [src]="auditPreviewThumbnail()"
+                    [alt]="courseTitle()"
+                    class="w-full h-full object-cover" />
+                }
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0b1512] via-transparent to-black/20"></div>
+                <span class="absolute top-3 left-3 text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-black/70 border border-white/12 text-white/90 backdrop-blur-sm">
+                  {{ isSingleVideoMode() ? 'Video Lesson' : 'Playlist Course' }}
+                </span>
+              </div>
+
+              <!-- Modal Body -->
+              <div class="p-5 sm:p-6 text-left">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-[11px] font-mono uppercase tracking-widest text-[#34d399] font-semibold">
+                    Course Access
+                  </span>
+                  <button
+                    type="button"
+                    (click)="cancelAuditGate()"
+                    aria-label="Close"
+                    class="w-7 h-7 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/8 flex items-center justify-center transition-colors">
+                    <i class="ti ti-x text-base"></i>
+                  </button>
+                </div>
+
+                <h2 id="audit-modal-title" class="font-display text-xl sm:text-2xl font-bold text-white mt-1.5 mb-2">
+                  Audit this course?
+                </h2>
+
+                <p class="text-sm font-semibold text-white/95 leading-snug mb-2 line-clamp-2">
+                  {{ courseTitle() }}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#9cb4ad] mb-4">
+                  @if (courseChannelTitle()) {
+                    <span>{{ courseChannelTitle() }}</span>
+                  }
+                  @if (!isSingleVideoMode() && lessons().length > 0) {
+                    @if (courseChannelTitle()) {
+                      <span class="text-white/25">•</span>
+                    }
+                    <span>{{ lessons().length }} videos</span>
+                  }
+                  @if (totalDurationLabel()) {
+                    @if (courseChannelTitle() || (!isSingleVideoMode() && lessons().length > 0)) {
+                      <span class="text-white/25">•</span>
+                    }
+                    <span class="inline-flex items-center gap-1">
+                      <i class="ti ti-clock text-[#34d399]"></i>
+                      <span>{{ totalDurationLabel() }}</span>
+                    </span>
+                  }
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/20 flex items-start gap-2.5 text-xs text-[#b7d6c8] mb-5 leading-relaxed">
+                  <i class="ti ti-circle-check text-[#34d399] text-base flex-shrink-0 mt-0.5"></i>
+                  <span>Auditing adds this course to your Library &amp; Dashboard and saves your learning progress.</span>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    (click)="cancelAuditGate()"
+                    class="px-4 py-2 rounded-xl border border-white/12 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-[#d1ddd9] hover:text-white transition-colors">
+                    Not now
+                  </button>
+                  <button
+                    type="button"
+                    (click)="auditCourse()"
+                    class="px-5 py-2 rounded-xl btn-primary text-white text-xs sm:text-sm font-semibold">
+                    Audit course
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
 
         <!-- Custom Playback Controls Bar -->
         <div class="px-3 sm:px-4 py-2.5 sm:py-3 bg-[#0c1613] border border-white/10 rounded-b-xl flex-shrink-0 mb-5 sm:mb-6 shadow-md">

@@ -174,36 +174,72 @@ export class YoutubeApi {
     return [];
   }
 
-  async searchYouTube(query: string): Promise<SearchResultItem[]> {
+  async searchYouTube(
+    query: string,
+    type: 'all' | 'playlist' | 'video' = 'all'
+  ): Promise<SearchResultItem[]> {
     const q = query.trim();
-    if (!q) return [];
+    if (!q || !this.proxyUrl) return [];
 
-    if (this.proxyUrl) {
-      try {
-        const res = await fetch(`${this.proxyUrl}/search?part=snippet&q=${encodeURIComponent(q)}&maxResults=20`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.items) {
-            return data.items.map((item: any) => {
-              const isPlaylist = item.id?.kind === 'youtube#playlist' || !!item.id?.playlistId;
-              const id = isPlaylist ? item.id?.playlistId : (item.id?.videoId || item.id);
-              return {
-                id,
-                type: isPlaylist ? 'playlist' : 'video',
-                title: item.snippet?.title || 'Video Title',
-                description: item.snippet?.description || '',
-                thumbnailUrl: item.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
-                channelTitle: item.snippet?.channelTitle || 'YouTube Creator',
-              };
-            });
-          }
-        }
-      } catch (err) {
-        console.warn('Proxy search failed:', err);
-      }
+    if (type === 'playlist') {
+      return this.fetchSearchByType(q, 'playlist', 24);
+    }
+    if (type === 'video') {
+      return this.fetchSearchByType(q, 'video', 24);
     }
 
-    return [];
+    const [playlists, videos] = await Promise.all([
+      this.fetchSearchByType(q, 'playlist', 15),
+      this.fetchSearchByType(q, 'video', 15),
+    ]);
+
+    const seen = new Set<string>();
+    const combined: SearchResultItem[] = [];
+    for (const item of [...playlists, ...videos]) {
+      const key = `${item.type}:${item.id}`;
+      if (!item.id || seen.has(key)) continue;
+      seen.add(key);
+      combined.push(item);
+    }
+    return combined;
+  }
+
+  private async fetchSearchByType(
+    query: string,
+    itemType: 'playlist' | 'video',
+    maxResults: number
+  ): Promise<SearchResultItem[]> {
+    try {
+      const res = await fetch(
+        `${this.proxyUrl}/search?part=snippet&type=${itemType}&q=${encodeURIComponent(query)}&maxResults=${maxResults}`
+      );
+      if (!res.ok) return [];
+      const data = await res.json();
+      if (!Array.isArray(data.items)) return [];
+
+      return data.items
+        .map((item: any): SearchResultItem | null => {
+          const isPlaylist =
+            itemType === 'playlist' || item.id?.kind === 'youtube#playlist' || !!item.id?.playlistId;
+          const id = isPlaylist ? item.id?.playlistId : item.id?.videoId || item.id;
+          if (!id) return null;
+          return {
+            id,
+            type: isPlaylist ? 'playlist' : 'video',
+            title: item.snippet?.title || (isPlaylist ? 'Course Playlist' : 'Video Title'),
+            description: item.snippet?.description || '',
+            thumbnailUrl:
+              item.snippet?.thumbnails?.medium?.url ||
+              item.snippet?.thumbnails?.high?.url ||
+              `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+            channelTitle: item.snippet?.channelTitle || 'YouTube Creator',
+          };
+        })
+        .filter((x: SearchResultItem | null): x is SearchResultItem => x !== null);
+    } catch (err) {
+      console.warn(`Proxy ${itemType} search failed:`, err);
+      return [];
+    }
   }
 
   async getTranscript(videoId: string): Promise<TranscriptLine[]> {

@@ -91,17 +91,17 @@
         <button
           (click)="filterType.set('all')"
           [class]="filterType() === 'all' ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[#34d399] font-semibold transition-colors' : 'px-3.5 py-1.5 rounded-full bg-[#0a1311] border border-white/10 text-[#9cb1ab] hover:text-white font-medium transition-colors'">
-          All
+          All @if (results().length > 0) { <span>({{ results().length }})</span> }
         </button>
         <button
           (click)="filterType.set('playlist')"
           [class]="filterType() === 'playlist' ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[#34d399] font-semibold transition-colors flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-full bg-[#0a1311] border border-white/10 text-[#9cb1ab] hover:text-white font-medium transition-colors flex items-center gap-1.5'">
-          <i class="ti ti-list text-xs"></i> Playlists
+          <i class="ti ti-list text-xs"></i> Playlists @if (results().length > 0) { <span>({{ playlistCount() }})</span> }
         </button>
         <button
           (click)="filterType.set('video')"
           [class]="filterType() === 'video' ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[#34d399] font-semibold transition-colors flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-full bg-[#0a1311] border border-white/10 text-[#9cb1ab] hover:text-white font-medium transition-colors flex items-center gap-1.5'">
-          <i class="ti ti-video text-xs"></i> Videos
+          <i class="ti ti-video text-xs"></i> Videos @if (results().length > 0) { <span>({{ videoCount() }})</span> }
         </button>
       </div>
     </div>
@@ -145,19 +145,25 @@
               </div>
 
               <div class="flex items-center gap-2 pt-2.5 border-t border-white/8 mt-2.5">
-                <button
-                  (click)="openResult(item)"
-                  class="text-[11px] font-semibold text-white bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/25 px-3 py-1 rounded-lg flex items-center gap-1.5 transition-colors">
-                  <i class="ti ti-player-play-filled text-[10px] text-[#34d399]"></i>
-                  <span>Watch</span>
-                </button>
-                <button
-                  (click)="saveAsCourse(item, $event)"
-                  [disabled]="isSaved(item)"
-                  class="text-[11px] font-medium text-[#9cb4ad] hover:text-[#34d399] px-2.5 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1 transition-colors">
-                  <i [class]="isSaved(item) ? 'ti ti-check text-[#34d399]' : 'ti ti-plus'"></i>
-                  <span>{{ isSaved(item) ? 'Saved' : 'Save to Library' }}</span>
-                </button>
+                @if (isSaved(item)) {
+                  <button
+                    (click)="openResult(item)"
+                    class="text-[11px] font-semibold text-white bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/25 px-3 py-1 rounded-lg flex items-center gap-1.5 transition-colors">
+                    <i class="ti ti-player-play-filled text-[10px] text-[#34d399]"></i>
+                    <span>Watch</span>
+                  </button>
+                  <span class="text-[11px] font-medium text-[#34d399] px-2 py-1 flex items-center gap-1">
+                    <i class="ti ti-check text-xs"></i>
+                    <span>Audited</span>
+                  </span>
+                } @else {
+                  <button
+                    (click)="openResult(item)"
+                    class="text-[11px] font-semibold btn-primary text-white px-3 py-1 rounded-lg flex items-center gap-1.5">
+                    <i class="ti ti-eye text-xs"></i>
+                    <span>View Course</span>
+                  </button>
+                }
               </div>
             </div>
           </div>

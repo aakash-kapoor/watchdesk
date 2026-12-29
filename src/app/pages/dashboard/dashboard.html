@@ -192,18 +192,26 @@
         @if (inProgressCourses().length === 0) {
           <div class="col-span-full py-10 px-6 bg-[#0a1311]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] rounded-2xl text-center text-xs text-[#9cb4ad]">
             <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] flex items-center justify-center mx-auto mb-3">
-              <i class="ti ti-player-play-filled text-xl"></i>
+              <i class="ti ti-school text-xl"></i>
             </div>
-            <p class="font-display font-semibold text-sm text-white mb-1">No active courses yet</p>
-            <p class="mb-4 max-w-md mx-auto">Paste any YouTube video or playlist link above, or choose a starter course below to begin.</p>
-            @if (communityCourses().length > 0) {
-              <button
-                (click)="resumeCourse(communityCourses()[0])"
-                class="px-4 py-2 btn-primary text-white rounded-xl font-semibold inline-flex items-center gap-1.5">
-                <i class="ti ti-sparkles text-xs"></i>
-                <span>Start {{ communityCourses()[0].title }}</span>
-              </button>
-            }
+            <p class="font-display font-semibold text-sm text-white mb-1">No audited courses yet</p>
+            <p class="mb-5 max-w-md mx-auto">Paste any YouTube video or playlist link above, or search a topic below to find and audit your first course.</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-5">
+              @for (topic of suggestedTopics; track topic) {
+                <button
+                  type="button"
+                  (click)="exploreTopic(topic)"
+                  class="text-xs px-3 py-1.5 rounded-full bg-[#060d0b] border border-white/10 text-[#9cb4ad] hover:text-white hover:border-emerald-400/45 hover:bg-emerald-500/10 transition-all">
+                  {{ topic }}
+                </button>
+              }
+            </div>
+            <a
+              routerLink="/search"
+              class="px-4 py-2 btn-primary text-white rounded-xl font-semibold inline-flex items-center gap-1.5">
+              <i class="ti ti-search text-xs"></i>
+              <span>Browse YouTube Courses</span>
+            </a>
           </div>
         }
       </div>
@@ -241,18 +249,19 @@
       </section>
     }
 
-    <!-- Section 3: Discover Community Courses -->
-    <section>
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <i class="ti ti-sparkles text-[#34d399] text-base"></i>
-          <h2 class="font-display text-sm font-bold uppercase tracking-wider text-white">Discover Community Courses</h2>
+    <!-- Section 3: Your Audited Library -->
+    @if (communityCourses().length > 0) {
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i class="ti ti-books text-[#34d399] text-base"></i>
+            <h2 class="font-display text-sm font-bold uppercase tracking-wider text-white">Your Audited Courses</h2>
+          </div>
+          <a routerLink="/library" class="text-xs text-[#34d399] hover:underline font-medium">View all in Library</a>
         </div>
-        <a routerLink="/search" class="text-xs text-[#34d399] hover:underline font-medium">Explore YouTube</a>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        @for (course of communityCourses(); track course.id) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          @for (course of communityCourses(); track course.id) {
           <div
             (click)="resumeCourse(course)"
             class="app-card group cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
@@ -277,12 +286,13 @@
             <div class="mt-4 pt-3 border-t border-white/8 flex items-center justify-between text-[11px] text-[#9cb4ad]">
               <span class="font-mono">{{ course.lessons.length }} Lessons</span>
               <span class="text-[#34d399] font-semibold flex items-center gap-1">
-                Start <i class="ti ti-player-play-filled text-[10px]"></i>
+                Continue <i class="ti ti-player-play-filled text-[10px]"></i>
               </span>
             </div>
           </div>
         }
-      </div>
-    </section>
+        </div>
+      </section>
+    }
   </main>
 </div>

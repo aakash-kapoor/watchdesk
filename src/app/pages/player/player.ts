@@ -48,16 +48,19 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   // Signals
   readonly isSingleVideoMode = signal<boolean>(false);
-  readonly currentVideoId = signal<string>('F9-yqoS7b8w');
+  readonly currentVideoId = signal<string>('');
   readonly currentPlaylistId = signal<string>('');
-  readonly courseId = signal<string>('cs50x-2024');
-  readonly courseTitle = signal<string>('CS50x — Introduction to Computer Science');
-  readonly currentVideoTitle = signal<string>('Lecture 4 — Memory');
+  readonly courseId = signal<string>('');
+  readonly courseTitle = signal<string>('Loading course...');
+  readonly courseChannelTitle = signal<string>('');
+  readonly courseThumbnailUrl = signal<string>('');
+  readonly singleVideoDuration = signal<string>('');
+  readonly currentVideoTitle = signal<string>('Loading video...');
   readonly currentVideoDescription = signal<string>('');
   readonly isLoadingVideoDetails = signal<boolean>(false);
   
   readonly lessons = signal<Lesson[]>([]);
-  readonly activeLessonId = signal<string>('5');
+  readonly activeLessonId = signal<string>('');
   readonly centerTab = signal<'overview' | 'summary'>('overview');
   readonly rightToolTab = signal<'notes' | 'transcript' | 'tasks'>('notes');
   readonly isRightSidebarCollapsed = signal<boolean>(false);
@@ -115,6 +118,29 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     return lines.filter((l) => l.text.toLowerCase().includes(q));
   });
 
+  readonly auditPreviewThumbnail = computed(() => {
+    if (this.courseThumbnailUrl()) return this.courseThumbnailUrl();
+    const firstVid = this.lessons()[0]?.videoId || this.currentVideoId();
+    return firstVid ? `https://i.ytimg.com/vi/${firstVid}/hqdefault.jpg` : '';
+  });
+
+  readonly totalDurationLabel = computed(() => {
+    const durations = this.isSingleVideoMode()
+      ? [this.singleVideoDuration()]
+      : this.lessons().map((l) => l.duration);
+    let totalSeconds = 0;
+    for (const d of durations) {
+      totalSeconds += this.parseDurationToSeconds(d);
+    }
+    if (totalSeconds < 60) return '';
+    const totalMinutes = Math.round(totalSeconds / 60);
+    const hrs = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    if (hrs > 0 && mins > 0) return `About ${hrs} hr${hrs > 1 ? 's' : ''} ${mins} min to complete`;
+    if (hrs > 0) return `About ${hrs} hr${hrs > 1 ? 's' : ''} to complete`;
+    return `About ${mins} min to complete`;
+  });
+
   // Study tasks per video/session (synced via FirestoreService)
   readonly tasks = this.firestore.tasks;
   newTaskText = '';
@@ -167,6 +193,13 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     return this.firestore.bookmarks().includes(this.courseId());
   });
 
+  readonly isAudited = computed(() => {
+    const id = this.courseId();
+    if (!id) return false;
+    const progress = this.firestore.progressMap?.() || {};
+    return !!progress[id] || this.firestore.communityCourses().some((c) => c.id === id);
+  });
+
   @HostListener('window:beforeunload')
   handleBeforeUnload() {
     if (this.isPlayerReady) {
@@ -182,13 +215,22 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    if (event.key === 'Escape' && !this.isAudited()) {
+      event.preventDefault();
+      this.cancelAuditGate();
+      return;
+    }
+
     if (event.code === 'Space' || event.key.toLowerCase() === 'k') {
+      if (!this.isAudited()) return;
       event.preventDefault();
       this.togglePlay();
     } else if (event.key.toLowerCase() === 'j') {
+      if (!this.isAudited()) return;
       event.preventDefault();
       this.skip(-10);
     } else if (event.key.toLowerCase() === 'l') {
+      if (!this.isAudited()) return;
       event.preventDefault();
       this.skip(10);
     }
@@ -209,8 +251,11 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         // Single video mode
         this.isSingleVideoMode.set(true);
         this.currentPlaylistId.set('');
-        this.courseId.set('video_' + v);
-        this.courseTitle.set('Single Video Session');
+        const existingSingle = this.firestore
+          .communityCourses()
+          .find((c) => c.id === 'course_' + v || c.id === 'video_' + v);
+        this.courseId.set(existingSingle?.id || 'video_' + v);
+        this.courseTitle.set(existingSingle?.title || 'Single Video Session');
         this.lessons.set([]);
       } else {
         // Check for previously saved active session for the current user
@@ -243,7 +288,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.isViewReady = true;
-    if (this.pendingInitialVideoId && !this.hasStartedPlayerInit) {
+    if (this.pendingInitialVideoId && !this.hasStartedPlayerInit && this.isAudited()) {
       const vid = this.pendingInitialVideoId;
       this.pendingInitialVideoId = null;
       this.initIframePlayer(vid);
@@ -273,13 +318,26 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private async loadPlaylist(playlistId: string) {
-    this.courseId.set('playlist_' + playlistId);
+    const existing = this.firestore
+      .communityCourses()
+      .find(
+        (c) =>
+          c.playlistId === playlistId ||
+          c.id === 'course_' + playlistId ||
+          c.id === 'playlist_' + playlistId
+      );
+    this.courseId.set(existing?.id || 'playlist_' + playlistId);
+    if (existing?.title) {
+      this.courseTitle.set(existing.title);
+    }
 
     // Fetch playlist title dynamically from worker
     try {
       const plDetails = await this.ytApi.getPlaylistDetails(playlistId);
       if (plDetails) {
         this.courseTitle.set(plDetails.title);
+        if (plDetails.channelTitle) this.courseChannelTitle.set(plDetails.channelTitle);
+        if (plDetails.thumbnailUrl) this.courseThumbnailUrl.set(plDetails.thumbnailUrl);
       }
     } catch (e) {
       console.warn('Failed to load playlist details:', e);
@@ -347,14 +405,18 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     this.resumedFromSeconds.set(startSeconds);
     this.lastSavedResumeTime = startSeconds;
 
-    if (!this.hasStartedPlayerInit) {
-      if (this.isViewReady) {
-        this.initIframePlayer(videoId);
-      } else {
-        this.pendingInitialVideoId = videoId;
+    if (this.isAudited()) {
+      if (!this.hasStartedPlayerInit) {
+        if (this.isViewReady) {
+          this.initIframePlayer(videoId);
+        } else {
+          this.pendingInitialVideoId = videoId;
+        }
+      } else if (this.isPlayerReady) {
+        this.player.loadVideo(videoId, true, startSeconds);
       }
-    } else if (this.isPlayerReady) {
-      this.player.loadVideo(videoId, true, startSeconds);
+    } else {
+      this.pendingInitialVideoId = videoId;
     }
 
     // Find in existing lessons or fetch fresh video details
@@ -375,8 +437,13 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       if (!match) {
         this.currentVideoTitle.set(details.title);
       }
+      if (!this.courseChannelTitle() && details.channelTitle) {
+        this.courseChannelTitle.set(details.channelTitle);
+      }
       if (this.isSingleVideoMode()) {
         this.courseTitle.set(details.title);
+        if (details.thumbnailUrl) this.courseThumbnailUrl.set(details.thumbnailUrl);
+        if (details.duration) this.singleVideoDuration.set(details.duration);
       }
     } catch (e) {
       console.warn('Could not fetch video details:', e);
@@ -477,6 +544,9 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   addTask() {
     const text = this.newTaskText.trim();
     if (!text) return;
+    if (!this.isAudited()) {
+      this.auditCourse();
+    }
     const newTask: Task = {
       id: 'task_' + Date.now(),
       text,
@@ -503,15 +573,18 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         updatedAt: Date.now(),
       })
     );
+  }
 
-    // Register active course in user's library and progress map
+  private buildCourseSnapshot(): Course | null {
     const ownerUid = this.auth.currentUser()?.uid || 'guest';
+    const id = this.courseId();
+    if (!id) return null;
 
     if (this.lessons().length > 0) {
-      const course: Course = {
-        id: this.courseId(),
+      return {
+        id,
         title: this.courseTitle(),
-        description: this.currentVideoDescription() || 'Imported Course',
+        description: this.currentVideoDescription() || 'YouTube Playlist Course',
         thumbnailUrl: `https://i.ytimg.com/vi/${this.lessons()[0]?.videoId || this.currentVideoId()}/hqdefault.jpg`,
         playlistId: this.currentPlaylistId() || undefined,
         createdBy: ownerUid,
@@ -519,11 +592,12 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
         createdAt: Date.now(),
         lessons: this.lessons(),
       };
-      this.firestore.recordCourseStarted(course);
-    } else if (this.isSingleVideoMode()) {
-      const singleCourse: Course = {
-        id: this.courseId(),
-        title: this.courseTitle(),
+    }
+
+    if (this.currentVideoId()) {
+      return {
+        id,
+        title: this.courseTitle() || this.currentVideoTitle(),
         description: this.currentVideoDescription() || 'Single Video Study Session',
         thumbnailUrl: `https://i.ytimg.com/vi/${this.currentVideoId()}/hqdefault.jpg`,
         createdBy: ownerUid,
@@ -540,16 +614,57 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
           },
         ],
       };
-      this.firestore.recordCourseStarted(singleCourse);
     }
+
+    return null;
+  }
+
+  auditCourse() {
+    const snapshot = this.buildCourseSnapshot();
+    if (!snapshot) return;
+    this.firestore.recordCourseStarted(snapshot);
+
+    const videoId = this.currentVideoId();
+    if (videoId) {
+      if (!this.hasStartedPlayerInit) {
+        if (this.isViewReady) {
+          this.initIframePlayer(videoId);
+        } else {
+          this.pendingInitialVideoId = videoId;
+        }
+      } else if (this.isPlayerReady) {
+        this.player.loadVideo(videoId, true, this.getSavedResumeTime(videoId));
+      }
+    }
+  }
+
+  cancelAuditGate() {
+    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+      window.history.back();
+    } else {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  async dropCourse() {
+    const id = this.courseId();
+    if (!id) return;
+    await this.firestore.deleteCourse(id);
+    this.lessons.update((list) => list.map((l) => ({ ...l, completed: false })));
+    this.player.destroy();
+    this.isPlayerReady = false;
+    this.hasStartedPlayerInit = false;
+    this.pendingInitialVideoId = this.currentVideoId() || null;
   }
 
   // --- Controls ---
   togglePlay() {
+    if (!this.isAudited()) return;
     this.player.togglePlay();
   }
 
   skip(seconds: number) {
+    if (!this.isAudited()) return;
     this.player.skip(seconds);
   }
 
@@ -559,6 +674,7 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   seekTo(seconds: number) {
+    if (!this.isAudited()) return;
     this.player.seekTo(seconds);
   }
 
@@ -594,6 +710,9 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   completeAndNextLesson() {
+    if (!this.isAudited()) {
+      this.auditCourse();
+    }
     const current = this.activeLesson();
     if (current && !current.completed) {
       this.lessons.update((list) =>
@@ -614,6 +733,9 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
 
   toggleLessonCompletion(lesson: Lesson, event: Event) {
     event.stopPropagation();
+    if (!this.isAudited()) {
+      this.auditCourse();
+    }
     const nextState = !lesson.completed;
 
     this.lessons.update((list) =>
@@ -633,6 +755,10 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   async addNote() {
     const text = this.newNoteText.trim();
     if (!text) return;
+
+    if (!this.isAudited()) {
+      this.auditCourse();
+    }
 
     await this.firestore.saveNote({
       videoId: this.currentVideoId(),
@@ -722,6 +848,15 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
       return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  private parseDurationToSeconds(label?: string): number {
+    if (!label) return 0;
+    const parts = label.trim().split(':').map((p) => Number(p));
+    if (parts.some((n) => isNaN(n) || n < 0)) return 0;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return 0;
   }
 
   getUserInitials(): string {

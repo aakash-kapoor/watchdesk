@@ -85,4 +85,36 @@ describe('YoutubeApi', () => {
 
     expect(lines.length).toBeGreaterThan(5);
   });
+
+  it('should fetch both playlists and videos in searchYouTube so playlists are well represented', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            { id: { kind: 'youtube#playlist', playlistId: 'PL_GENAI_1' }, snippet: { title: 'GenAI Playlist 1', channelTitle: 'Ch1' } },
+            { id: { kind: 'youtube#playlist', playlistId: 'PL_GENAI_2' }, snippet: { title: 'GenAI Playlist 2', channelTitle: 'Ch2' } },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            { id: { kind: 'youtube#video', videoId: 'VID_1' }, snippet: { title: 'GenAI Video 1', channelTitle: 'Ch3' } },
+          ],
+        }),
+      });
+
+    vi.stubGlobal('fetch', fetchMock);
+    const results = await service.searchYouTube('Generative AI');
+    vi.unstubAllGlobals();
+
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('type=playlist'));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('type=video'));
+    expect(results.filter((r) => r.type === 'playlist')).toHaveLength(2);
+    expect(results.filter((r) => r.type === 'video')).toHaveLength(1);
+    expect(results[0].type).toBe('playlist');
+  });
 });

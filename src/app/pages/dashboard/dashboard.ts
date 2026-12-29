@@ -19,6 +19,13 @@ export class Dashboard {
   private router = inject(Router);
 
   urlInput = '';
+  readonly suggestedTopics = [
+    'Computer Science',
+    'Linear Algebra',
+    'System Design',
+    'Angular & TypeScript',
+    'Machine Learning',
+  ];
 
   readonly bookmarks = this.firestore.getBookmarks();
   readonly communityCourses = this.firestore.getCommunityCourses();
@@ -86,6 +93,10 @@ export class Dashboard {
         v: videoId || undefined,
       },
     });
+  }
+
+  exploreTopic(topic: string) {
+    this.router.navigate(['/search'], { queryParams: { q: topic } });
   }
 
   logout() {

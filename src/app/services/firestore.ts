@@ -41,12 +41,6 @@ export interface CourseProgress {
   providedIn: 'root',
 })
 export class FirestoreService {
-  private static readonly DEFAULT_COURSE_IDS = new Set([
-    'cs50x-2024',
-    'angular-21-mastery',
-    'ts-advanced-patterns',
-  ]);
-
   private fs = inject(FIRESTORE_API);
   private db = this.fs.getFirestore();
   private notesUnsubscribe: (() => void) | null = null;
@@ -63,7 +57,6 @@ export class FirestoreService {
   readonly resumeMap = signal<Record<string, number>>({});
 
   constructor(private auth: AuthService) {
-    this.communityCourses.set(this.getDefaultCourses());
     effect(() => {
       const user = this.auth.currentUser();
       untracked(() => this.loadUserState(user));
@@ -97,22 +90,17 @@ export class FirestoreService {
     this.notes.set([]);
     this.tasks.set([]);
 
-    // Load cached user courses (isolated per uid) + built-in starter courses
-    const defaults = this.getDefaultCourses();
+    // Load cached user courses (isolated per uid)
     const cachedCourses = localStorage.getItem(`watchdesk_courses_${uid}`);
     if (cachedCourses) {
       try {
         const parsed = JSON.parse(cachedCourses) as Course[];
-        const merged = [
-          ...parsed,
-          ...defaults.filter((d) => !parsed.some((c) => c.id === d.id)),
-        ];
-        this.communityCourses.set(merged);
+        this.communityCourses.set(Array.isArray(parsed) ? parsed : []);
       } catch {
-        this.communityCourses.set(defaults);
+        this.communityCourses.set([]);
       }
     } else {
-      this.communityCourses.set(defaults);
+      this.communityCourses.set([]);
     }
 
     // Load cached bookmarks
@@ -202,12 +190,7 @@ export class FirestoreService {
       }
 
       if (remoteUserCourses.length > 0 && this.uid === uid) {
-        const defaults = this.getDefaultCourses();
-        const combined = [
-          ...remoteUserCourses,
-          ...defaults.filter((d) => !remoteUserCourses.some((r) => r.id === d.id)),
-        ];
-        this.communityCourses.set(combined);
+        this.communityCourses.set(remoteUserCourses);
         this.saveUserCoursesToStorage(uid, remoteUserCourses);
       }
     } catch (e) {
@@ -446,40 +429,9 @@ export class FirestoreService {
     if (cached) {
       try {
         this.notes.set(JSON.parse(cached));
-      } catch {}
-    } else if (videoId === 'F9-yqoS7b8w') {
-      // Default demo notes for CS50x Memory lecture
-      const demoNotes: Note[] = [
-        {
-          id: 'demo-1',
-          videoId: 'F9-yqoS7b8w',
-          courseId: 'cs50x-2024',
-          uid: this.uid,
-          text: 'Stack = local variables, automatically reclaimed. Heap = dynamic allocation via malloc, must free manually or memory leak.',
-          timestamp: 724, // 12:04
-          createdAt: Date.now() - 3600000 * 24,
-        },
-        {
-          id: 'demo-2',
-          videoId: 'F9-yqoS7b8w',
-          courseId: 'cs50x-2024',
-          uid: this.uid,
-          text: 'Segmentation fault occurs when accessing unauthorized memory addresses. NULL pointer dereference is the classic cause.',
-          timestamp: 1491, // 24:51
-          createdAt: Date.now() - 3600000 * 12,
-        },
-        {
-          id: 'demo-3',
-          videoId: 'F9-yqoS7b8w',
-          courseId: 'cs50x-2024',
-          uid: this.uid,
-          text: 'int *p = &x means p stores the memory address of x. *p dereferences the pointer to access the value at that address.',
-          timestamp: 2208, // 36:48
-          createdAt: Date.now() - 3600000 * 2,
-        },
-      ];
-      this.notes.set(demoNotes);
-      this.saveNotesToStorage(videoId, demoNotes);
+      } catch {
+        this.notes.set([]);
+      }
     } else {
       this.notes.set([]);
     }
@@ -500,7 +452,7 @@ export class FirestoreService {
               fetched.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
               this.notes.set(fetched);
               this.saveNotesToStorage(videoId, fetched);
-            } else if (!snapshot.metadata?.fromCache && (hasSeenRemoteNotes || videoId !== 'F9-yqoS7b8w')) {
+            } else if (!snapshot.metadata?.fromCache && hasSeenRemoteNotes) {
               this.notes.set([]);
               this.saveNotesToStorage(videoId, []);
             }
@@ -554,14 +506,6 @@ export class FirestoreService {
       } catch {
         this.tasks.set([]);
       }
-    } else if (videoId === 'F9-yqoS7b8w') {
-      const demoTasks: Task[] = [
-        { id: '1', text: 'Watch Lecture 4 on Pointers & Memory', completed: true },
-        { id: '2', text: 'Implement swap function using pointer references', completed: false },
-        { id: '3', text: 'Complete Problem Set 4: Filter and Recover', completed: false },
-      ];
-      this.tasks.set(demoTasks);
-      this.saveTasksToStorage(videoId, demoTasks);
     } else {
       this.tasks.set([]);
     }
@@ -672,19 +616,15 @@ export class FirestoreService {
     return this.bookmarks;
   }
 
-  // --- COMMUNITY COURSES ---
+  // --- COMMUNITY / AUDITED COURSES ---
   canDeleteCourse(course: Course): boolean {
-    if (FirestoreService.DEFAULT_COURSE_IDS.has(course.id)) return false;
     return course.createdBy === this.uid || course.createdBy === 'user' || !course.isCommunity;
   }
 
   async saveCommunityCourse(course: Course) {
     const updated = [course, ...this.communityCourses().filter((c) => c.id !== course.id)];
     this.communityCourses.set(updated);
-    this.saveUserCoursesToStorage(
-      this.uid,
-      updated.filter((c) => !FirestoreService.DEFAULT_COURSE_IDS.has(c.id))
-    );
+    this.saveUserCoursesToStorage(this.uid, updated);
 
     if (this.canSyncUser(this.auth.currentUser())) {
       try {
@@ -729,10 +669,7 @@ export class FirestoreService {
 
     const nextCourses = this.communityCourses().filter((c) => c.id !== courseId);
     this.communityCourses.set(nextCourses);
-    this.saveUserCoursesToStorage(
-      this.uid,
-      nextCourses.filter((c) => !FirestoreService.DEFAULT_COURSE_IDS.has(c.id))
-    );
+    this.saveUserCoursesToStorage(this.uid, nextCourses);
     await this.removeCourseProgress(courseId);
 
     if (this.bookmarks().includes(courseId)) {
@@ -778,74 +715,25 @@ export class FirestoreService {
     }
     const current = this.progressMap();
     if (!current[course.id]) {
+      const initialProg = { completedLessons: [], progressPercent: 0 };
       const updated = {
         ...current,
-        [course.id]: { completedLessons: [], progressPercent: 0 },
+        [course.id]: initialProg,
       };
       this.progressMap.set(updated);
       localStorage.setItem(`watchdesk_progress_${this.uid}`, JSON.stringify(updated));
+
+      if (this.canSyncUser(this.auth.currentUser())) {
+        const progressRef = this.fs.doc(this.db, 'users', this.uid, 'progress', course.id);
+        this.fs.setDoc(progressRef, { ...initialProg, updatedAt: Date.now() }, { merge: true }).catch((e) => {
+          console.warn('Failed to sync audited course progress to Firestore:', e);
+        });
+      }
     }
   }
 
   getCommunityCourses() {
     return this.communityCourses;
-  }
-
-  private getDefaultCourses(): Course[] {
-    return [
-      {
-        id: 'cs50x-2024',
-        title: 'CS50x — Introduction to Computer Science',
-        description: 'Harvard University course on computer science concepts, C, Python, SQL, data structures, algorithms, and web development.',
-        thumbnailUrl: 'https://i.ytimg.com/vi/3LPJfIKxwWc/hqdefault.jpg',
-        playlistId: 'PLhQjrBD2T381WAHyx1pq-sBfykqMBI7V4',
-        createdBy: 'cs50-harvard',
-        isCommunity: true,
-        createdAt: Date.now() - 10000000,
-        lessons: [
-          { id: '1', videoId: '3LPJfIKxwWc', title: 'Lecture 0 — Scratch & Computational Thinking', duration: '2:04:55', order: 0, completed: false },
-          { id: '2', videoId: 'cwtpLIWylAw', title: 'Lecture 1 — C & Compilation', duration: '2:27:41', order: 1, completed: false },
-          { id: '3', videoId: '4vU4aEFmTSo', title: 'Lecture 2 — Arrays & Memory Layout', duration: '2:12:04', order: 2, completed: false },
-          { id: '4', videoId: 'jZzyERW7h1A', title: 'Lecture 3 — Algorithms & Big O', duration: '2:02:12', order: 3, completed: false },
-          { id: '5', videoId: 'F9-yqoS7b8w', title: 'Lecture 4 — Memory & Pointers', duration: '2:17:23', order: 4, completed: false },
-          { id: '6', videoId: '0euvEdPwQnQ', title: 'Lecture 5 — Data Structures', duration: '2:02:49', order: 5, completed: false },
-          { id: '7', videoId: 'EHi0RDZ31VA', title: 'Lecture 6 — Python Scripting', duration: '2:09:03', order: 6, completed: false },
-          { id: '8', videoId: '1RCMYG8RUSE', title: 'Lecture 7 — SQL & Schemas', duration: '2:14:05', order: 7, completed: false },
-        ],
-      },
-      {
-        id: 'angular-21-mastery',
-        title: 'Angular Tutorial for Beginners',
-        description: 'Master Angular fundamentals: components, templates, interpolation, data binding, services, and routing.',
-        thumbnailUrl: 'https://i.ytimg.com/vi/0eWrpsCLMJQ/hqdefault.jpg',
-        playlistId: 'PLC3y8-rFHvwhBRAgFinJR8KHIrCdTkZcZ',
-        createdBy: 'community-dev',
-        isCommunity: true,
-        createdAt: Date.now() - 8000000,
-        lessons: [
-          { id: 'a1', videoId: '0eWrpsCLMJQ', title: 'Angular Tutorial - 1 - Introduction', duration: '6:16', order: 0, completed: false },
-          { id: 'a2', videoId: 'FVPGJHinItI', title: 'Angular Tutorial - 2 - Getting Started', duration: '4:15', order: 1, completed: false },
-          { id: 'a3', videoId: 'mDoHtD1hI3I', title: 'Angular Tutorial - 3 - Hello World App', duration: '7:53', order: 2, completed: false },
-          { id: 'a4', videoId: '16rQyEQtpyQ', title: 'Angular Tutorial - 4 - Components', duration: '13:22', order: 3, completed: false },
-        ],
-      },
-      {
-        id: 'ts-advanced-patterns',
-        title: 'TypeScript Foundations & Strict Types',
-        description: 'Learn TypeScript setup, compilation, basic types, objects, arrays, and type-safe architectures.',
-        thumbnailUrl: 'https://i.ytimg.com/vi/2pZmKW9-I_k/hqdefault.jpg',
-        playlistId: 'PL4cUxeGkcC9gUgr39Q_yD6v-bSyMwKPUI',
-        createdBy: 'community-dev',
-        isCommunity: true,
-        createdAt: Date.now() - 5000000,
-        lessons: [
-          { id: 't1', videoId: '2pZmKW9-I_k', title: 'TypeScript Tutorial #1 - Introduction & Setup', duration: '6:46', order: 0, completed: false },
-          { id: 't2', videoId: 'iTZ1-85I77c', title: 'TypeScript Tutorial #2 - Compiling TypeScript', duration: '10:31', order: 1, completed: false },
-          { id: 't3', videoId: '0DzDqtcxnz0', title: 'TypeScript Tutorial #3 - Type Basics', duration: '7:35', order: 2, completed: false },
-          { id: 't4', videoId: '157NopQ-chU', title: 'TypeScript Tutorial #4 - Objects & Arrays', duration: '7:36', order: 3, completed: false },
-        ],
-      },
-    ];
   }
 }
 

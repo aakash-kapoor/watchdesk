@@ -18,6 +18,11 @@ describe('Player', () => {
   let initPlayerMock: ReturnType<typeof vi.fn>;
   let saveNoteMock: ReturnType<typeof vi.fn>;
 
+  let recordCourseStartedMock: ReturnType<typeof vi.fn>;
+  let deleteCourseMock: ReturnType<typeof vi.fn>;
+  let destroyPlayerMock: ReturnType<typeof vi.fn>;
+  let progressMapSignal: ReturnType<typeof signal<Record<string, { completedLessons: string[]; progressPercent: number }>>>;
+
   beforeEach(async () => {
     localStorage.clear();
     localStorage.setItem(
@@ -29,6 +34,23 @@ describe('Player', () => {
     playerStateSignal = signal(-1);
     initPlayerMock = vi.fn().mockResolvedValue(undefined);
     saveNoteMock = vi.fn().mockResolvedValue(undefined);
+    destroyPlayerMock = vi.fn();
+    progressMapSignal = signal({
+      'video_F9-yqoS7b8w': { completedLessons: [], progressPercent: 0 },
+    });
+    recordCourseStartedMock = vi.fn().mockImplementation((course: { id: string }) => {
+      progressMapSignal.update((map) => ({
+        ...map,
+        [course.id]: { completedLessons: [], progressPercent: 0 },
+      }));
+    });
+    deleteCourseMock = vi.fn().mockImplementation(async (courseId: string) => {
+      progressMapSignal.update((map) => {
+        const next = { ...map };
+        delete next[courseId];
+        return next;
+      });
+    });
 
     await TestBed.configureTestingModule({
       imports: [Player],
@@ -54,7 +76,7 @@ describe('Player', () => {
             skip: vi.fn(),
             setSpeed: vi.fn(),
             seekTo: vi.fn(),
-            destroy: vi.fn(),
+            destroy: destroyPlayerMock,
           },
         },
         {
@@ -94,8 +116,11 @@ describe('Player', () => {
             getResumeTime: vi.fn(() => 185),
             saveResumeTime: vi.fn(),
             getProgress: () => ({ completedLessons: [], progressPercent: 0 }),
+            progressMap: progressMapSignal,
             getCommunityCourses: () => signal([]),
-            recordCourseStarted: vi.fn(),
+            communityCourses: signal([]),
+            recordCourseStarted: recordCourseStartedMock,
+            deleteCourse: deleteCourseMock,
             saveProgress: vi.fn(),
             saveNote: saveNoteMock,
             deleteNote: vi.fn(),
@@ -217,5 +242,41 @@ describe('Player', () => {
     expect(component.transcriptLines()).toEqual([
       { start: 0, dur: 10, text: 'Let us recap arrays in C.' },
     ]);
+  });
+
+  it('should gate video playback until auditCourse() is called and lock again on dropCourse()', async () => {
+    progressMapSignal.set({});
+    initPlayerMock.mockClear();
+
+    const gatedFixture = TestBed.createComponent(Player);
+    const gatedComponent = gatedFixture.componentInstance;
+    await gatedFixture.whenStable();
+
+    expect(gatedComponent.isAudited()).toBe(false);
+    expect(initPlayerMock).not.toHaveBeenCalled();
+
+    gatedComponent.auditCourse();
+
+    expect(recordCourseStartedMock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'video_F9-yqoS7b8w' })
+    );
+    expect(gatedComponent.isAudited()).toBe(true);
+    expect(initPlayerMock).toHaveBeenCalledWith('yt-player-target', 'F9-yqoS7b8w', true, 185);
+
+    await gatedComponent.dropCourse();
+
+    expect(deleteCourseMock).toHaveBeenCalledWith('video_F9-yqoS7b8w');
+    expect(destroyPlayerMock).toHaveBeenCalled();
+    expect(gatedComponent.isAudited()).toBe(false);
+  });
+
+  it('should compute estimated total course duration across playlist lessons', () => {
+    component.isSingleVideoMode.set(false);
+    component.lessons.set([
+      { id: '1', videoId: 'v1', title: 'L1', duration: '1:15:00', order: 0, completed: false },
+      { id: '2', videoId: 'v2', title: 'L2', duration: '30:00', order: 1, completed: false },
+    ]);
+
+    expect(component.totalDurationLabel()).toBe('About 1 hr 45 min to complete');
   });
 });

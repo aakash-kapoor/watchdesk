@@ -40,6 +40,9 @@ export class Search implements OnInit {
   private searchDebounce: any;
   private lastSearchedQuery = '';
 
+  readonly playlistCount = computed(() => this.results().filter((r) => r.type === 'playlist').length);
+  readonly videoCount = computed(() => this.results().filter((r) => r.type === 'video').length);
+
   readonly filteredResults = computed(() => {
     const f = this.filterType();
     if (f === 'all') return this.results();
@@ -174,6 +177,7 @@ export class Search implements OnInit {
     };
 
     await this.firestore.saveCommunityCourse(newCourse);
+    this.firestore.recordCourseStarted?.(newCourse);
     await this.firestore.bookmarkCourse(courseId);
 
     this.savedCourseIds.update((ids) => [...ids, item.id]);
@@ -181,9 +185,19 @@ export class Search implements OnInit {
 
   isSaved(item: SearchResultItem): boolean {
     const courseId = 'course_' + item.id;
+    const altPlaylistId = 'playlist_' + item.id;
+    const altVideoId = 'video_' + item.id;
     return (
       this.savedCourseIds().includes(item.id) ||
-      this.firestore.communityCourses().some((c) => c.id === courseId)
+      this.firestore
+        .communityCourses()
+        .some(
+          (c) =>
+            c.id === courseId ||
+            c.id === altPlaylistId ||
+            c.id === altVideoId ||
+            (item.type === 'playlist' && c.playlistId === item.id)
+        )
     );
   }
 
