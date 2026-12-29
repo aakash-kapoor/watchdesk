@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth';
 import { FirestoreService } from '../../services/firestore';
 import { Course } from '../../models/course';
-import { extractYouTubeIds } from '../../utils/youtube-url';
+import { classifyStudyInput } from '../../utils/youtube-url';
 
 @Component({
   selector: 'app-dashboard',
@@ -46,15 +46,17 @@ export class Dashboard {
   }
 
   quickStart() {
-    const ids = extractYouTubeIds(this.urlInput);
-    if (!ids) return;
-
-    if (ids.playlistId) {
-      this.router.navigate(['/player'], {
-        queryParams: { list: ids.playlistId, v: ids.videoId || undefined },
-      });
-    } else if (ids.videoId) {
-      this.router.navigate(['/player'], { queryParams: { v: ids.videoId } });
+    const classified = classifyStudyInput(this.urlInput);
+    if (classified.kind === 'youtube') {
+      if (classified.ids.playlistId) {
+        this.router.navigate(['/player'], {
+          queryParams: { list: classified.ids.playlistId, v: classified.ids.videoId || undefined },
+        });
+      } else if (classified.ids.videoId) {
+        this.router.navigate(['/player'], { queryParams: { v: classified.ids.videoId } });
+      }
+    } else if (classified.kind === 'search') {
+      this.router.navigate(['/search'], { queryParams: { q: classified.query } });
     }
   }
 

@@ -63,4 +63,24 @@ describe('Landing', () => {
     expect(loginAnonymouslyMock).toHaveBeenCalledWith({ navigate: false });
     expect(navSpy).toHaveBeenCalledWith(['/search'], { queryParams: { q: 'System Design' } });
   });
+
+  it('should route plain topic queries from the hero input to /search', async () => {
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    component.urlInput = 'linear algebra';
+
+    await component.handleStartLearning();
+
+    expect(loginAnonymouslyMock).toHaveBeenCalledWith({ navigate: false });
+    expect(navSpy).toHaveBeenCalledWith(['/search'], { queryParams: { q: 'linear algebra' } });
+  });
+
+  it('should route pasted YouTube URLs from the hero input directly to /player', async () => {
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    component.urlInput = 'https://www.youtube.com/watch?v=F9-yqoS7b8w';
+
+    await component.handleStartLearning();
+
+    expect(loginAnonymouslyMock).toHaveBeenCalledWith({ navigate: false });
+    expect(navSpy).toHaveBeenCalledWith(['/player'], { queryParams: { v: 'F9-yqoS7b8w' } });
+  });
 });

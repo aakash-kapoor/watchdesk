@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth';
-import { extractYouTubeIds } from '../../utils/youtube-url';
+import { classifyStudyInput, extractYouTubeIds } from '../../utils/youtube-url';
 
 @Component({
   selector: 'app-landing',
@@ -91,15 +91,15 @@ export class Landing {
   }
 
   async handleStartLearning() {
-    const input = this.urlInput.trim();
-    if (!input) {
-      this.errorMessage.set('Please paste a valid YouTube video or playlist URL.');
+    const classified = classifyStudyInput(this.urlInput);
+
+    if (classified.kind === 'empty') {
+      this.errorMessage.set('Enter a topic to search or paste a YouTube video or playlist URL.');
       return;
     }
 
-    const ids = this.extractYouTubeIds(input);
-    if (!ids) {
-      this.errorMessage.set('Could not find a valid YouTube video or playlist ID. Try pasting a full YouTube link.');
+    if (classified.kind === 'invalid-url') {
+      this.errorMessage.set('That link does not look like a YouTube URL. Paste a YouTube link or type a topic to search.');
       return;
     }
 
@@ -112,10 +112,17 @@ export class Landing {
         await this.auth.loginAnonymously({ navigate: false });
       }
 
-      if (ids.playlistId) {
-        this.router.navigate(['/player'], { queryParams: { list: ids.playlistId, v: ids.videoId } });
-      } else if (ids.videoId) {
-        this.router.navigate(['/player'], { queryParams: { v: ids.videoId } });
+      if (classified.kind === 'search') {
+        this.router.navigate(['/search'], { queryParams: { q: classified.query } });
+        return;
+      }
+
+      if (classified.ids.playlistId) {
+        this.router.navigate(['/player'], {
+          queryParams: { list: classified.ids.playlistId, v: classified.ids.videoId },
+        });
+      } else if (classified.ids.videoId) {
+        this.router.navigate(['/player'], { queryParams: { v: classified.ids.videoId } });
       }
     } catch (e) {
       console.error('Navigation error:', e);

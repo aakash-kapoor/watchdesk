@@ -44,3 +44,41 @@ export function extractYouTubeIds(
 
   return null;
 }
+
+export type StudyInputClassification =
+  | { kind: 'empty' }
+  | { kind: 'youtube'; ids: ExtractedYouTubeIds }
+  | { kind: 'search'; query: string }
+  | { kind: 'invalid-url' };
+
+/**
+ * Distinguishes pasted YouTube URLs or bare YouTube IDs from plain topic searches
+ * and non-YouTube URLs so unified launcher bars can route cleanly to /player or /search.
+ */
+export function classifyStudyInput(input: string): StudyInputClassification {
+  const clean = input.trim();
+  if (!clean) return { kind: 'empty' };
+
+  const explicitIds = extractYouTubeIds(clean, { allowBareId: false });
+  if (explicitIds) {
+    return { kind: 'youtube', ids: explicitIds };
+  }
+
+  if (/^PL[a-zA-Z0-9_-]{10,}$/.test(clean)) {
+    return { kind: 'youtube', ids: { playlistId: clean } };
+  }
+
+  // Require digits, symbols, or mixed case for bare 11-char IDs so plain words like "programming" search instead.
+  if (
+    /^[a-zA-Z0-9_-]{11}$/.test(clean) &&
+    (/[0-9_-]/.test(clean) || (/[a-z]/.test(clean) && /[A-Z]/.test(clean)))
+  ) {
+    return { kind: 'youtube', ids: { videoId: clean } };
+  }
+
+  if (/^(?:https?:\/\/|www\.)/i.test(clean)) {
+    return { kind: 'invalid-url' };
+  }
+
+  return { kind: 'search', query: clean };
+}
