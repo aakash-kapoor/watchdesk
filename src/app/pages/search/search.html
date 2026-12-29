@@ -1,87 +1,95 @@
-<div class="min-h-screen bg-[#060c0a] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/30">
+<div class="min-h-screen bg-[#040807] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/35 relative overflow-x-clip">
+  <div class="absolute inset-x-0 top-0 h-[480px] pointer-events-none app-ambient z-0"></div>
+
   <!-- Top Navigation Bar -->
-  <header class="h-14 border-b border-white/8 bg-[#0c1513]/90 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
-    <div class="flex items-center gap-6">
-      <a routerLink="/" class="flex items-center gap-2.5">
-        <div class="w-2.5 h-2.5 rounded-full bg-[#1D9E75]"></div>
-        <span class="font-semibold text-sm tracking-tight text-white">WatchDesk</span>
-      </a>
+  <header class="border-b border-white/8 bg-[#040807]/80 backdrop-blur-xl sticky top-0 z-50">
+    <div class="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-6">
+        <a routerLink="/" class="flex items-center gap-2.5 group">
+          <img src="favicon.svg" alt="WatchDesk Logo" class="w-6 h-6 object-contain drop-shadow-[0_0_10px_rgba(52,211,153,0.45)] group-hover:scale-105 transition-transform" />
+          <span class="font-display font-bold text-sm sm:text-base tracking-tight text-white">WatchDesk</span>
+        </a>
 
-      <nav class="hidden md:flex items-center gap-1 text-xs">
-        <a routerLink="/dashboard" class="px-3 py-1.5 rounded-md text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">Dashboard</a>
-        <a routerLink="/library" class="px-3 py-1.5 rounded-md text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">Library</a>
-        <a routerLink="/search" class="px-3 py-1.5 rounded-md bg-white/10 text-white font-medium">Search</a>
-      </nav>
-    </div>
-
-    <!-- Right user controls -->
-    <div class="flex items-center gap-3">
-      <div class="flex md:hidden items-center gap-1 text-[11px]">
-        <a routerLink="/dashboard" class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white">Dashboard</a>
-        <a routerLink="/library" class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white">Library</a>
+        <nav class="hidden md:flex items-center gap-1 text-xs">
+          <a routerLink="/dashboard" class="px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors">Dashboard</a>
+          <a routerLink="/library" class="px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors">Library</a>
+          <a routerLink="/search" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold">Search</a>
+        </nav>
       </div>
 
-      <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center ml-1 shadow-sm">
-        {{ getUserInitials() }}
-      </div>
+      <!-- Right user controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center shadow-sm">
+          {{ getUserInitials() }}
+        </div>
 
-      <button
-        (click)="logout()"
-        title="Sign Out"
-        class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
-        <i class="ti ti-logout text-sm"></i>
-      </button>
+        <button
+          (click)="logout()"
+          title="Sign Out"
+          class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
+          <i class="ti ti-logout text-sm"></i>
+        </button>
+      </div>
     </div>
+
+    <!-- Mobile Sub-Nav -->
+    <nav class="flex md:hidden items-center gap-1.5 px-4 pb-2.5 text-xs overflow-x-auto no-scrollbar">
+      <a routerLink="/dashboard" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Dashboard</a>
+      <a routerLink="/library" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Library</a>
+      <a routerLink="/search" class="flex-1 text-center px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold whitespace-nowrap">Search</a>
+    </nav>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl mx-auto w-full px-6 py-8">
-    <div class="max-w-2xl mx-auto text-center mb-10">
-      <h1 class="text-2xl font-bold text-white mb-2">Search YouTube for Learning</h1>
-      <p class="text-xs text-[#9cb1ab] mb-6">Find lectures, tutorials, and full playlists to watch without algorithmic distractions.</p>
+  <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+    <div class="max-w-2xl mx-auto text-center mb-8 sm:mb-10">
+      <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">Search YouTube for Learning</h1>
+      <p class="text-xs sm:text-sm text-[#9cb4ad] mb-5 sm:mb-6">Find lectures, tutorials, and full playlists to watch without algorithmic distractions.</p>
 
-      <!-- Search Input Bar -->
-      <form (ngSubmit)="executeSearch()" class="flex items-center bg-[#0c1513] border border-white/15 rounded-xl p-2 focus-within:border-[#1D9E75] shadow-lg transition-all">
-        <i class="ti ti-search text-base text-white/40 ml-2 mr-3"></i>
-        <input
-          type="text"
-          [(ngModel)]="query"
-          (input)="onQueryInput()"
-          name="searchQuery"
-          placeholder="Search for topics, courses, or paste YouTube links..."
-          class="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/30 flex-1 focus:ring-0"
-        />
-        @if (query) {
+      <!-- Luminous Search Input Bar -->
+      <div class="p-[1px] rounded-2xl bg-gradient-to-r from-emerald-400/35 via-white/10 to-teal-400/30 focus-within:from-emerald-400/80 focus-within:to-teal-400/70 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.85)] transition-all">
+        <form (ngSubmit)="executeSearch()" class="flex items-center bg-[#08100e] rounded-[15px] p-1.5 sm:p-2 gap-1">
+          <i class="ti ti-search text-base text-[#34d399] ml-2 mr-1.5 flex-shrink-0"></i>
+          <input
+            type="text"
+            [(ngModel)]="query"
+            (input)="onQueryInput()"
+            name="searchQuery"
+            placeholder="Search topics, courses, or YouTube links..."
+            class="bg-transparent border-none outline-none text-sm text-white placeholder:text-white/35 flex-1 min-w-0 focus:ring-0"
+          />
+          @if (query) {
+            <button
+              type="button"
+              (click)="clearQuery()"
+              title="Clear search"
+              class="text-white/40 hover:text-white px-2 transition-colors flex-shrink-0">
+              <i class="ti ti-x text-sm"></i>
+            </button>
+          }
           <button
-            type="button"
-            (click)="clearQuery()"
-            title="Clear search"
-            class="text-white/40 hover:text-white px-2 transition-colors">
-            <i class="ti ti-x text-sm"></i>
+            type="submit"
+            class="btn-primary text-white text-xs font-semibold px-3.5 sm:px-4 py-2 rounded-xl flex items-center gap-1.5 flex-shrink-0">
+            <span>Search</span>
           </button>
-        }
-        <button
-          type="submit"
-          class="bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all flex items-center gap-1.5">
-          <span>Search</span>
-        </button>
-      </form>
+        </form>
+      </div>
 
       <!-- Filter Chips -->
-      <div class="flex items-center justify-center gap-2 mt-4 text-xs">
+      <div class="flex flex-wrap items-center justify-center gap-2 mt-4 text-xs">
         <button
           (click)="filterType.set('all')"
-          [class]="filterType() === 'all' ? 'px-3 py-1 rounded-full bg-white/15 border border-white/15 text-white font-medium transition-colors' : 'px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors'">
+          [class]="filterType() === 'all' ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[#34d399] font-semibold transition-colors' : 'px-3.5 py-1.5 rounded-full bg-[#0a1311] border border-white/10 text-[#9cb1ab] hover:text-white font-medium transition-colors'">
           All
         </button>
         <button
           (click)="filterType.set('playlist')"
-          [class]="filterType() === 'playlist' ? 'px-3 py-1 rounded-full bg-white/15 border border-white/15 text-white font-medium transition-colors flex items-center gap-1.5' : 'px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors flex items-center gap-1.5'">
+          [class]="filterType() === 'playlist' ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[#34d399] font-semibold transition-colors flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-full bg-[#0a1311] border border-white/10 text-[#9cb1ab] hover:text-white font-medium transition-colors flex items-center gap-1.5'">
           <i class="ti ti-list text-xs"></i> Playlists
         </button>
         <button
           (click)="filterType.set('video')"
-          [class]="filterType() === 'video' ? 'px-3 py-1 rounded-full bg-white/15 border border-white/15 text-white font-medium transition-colors flex items-center gap-1.5' : 'px-3 py-1 rounded-full bg-[#0c1513] border border-white/8 text-[#9cb1ab] font-medium transition-colors flex items-center gap-1.5'">
+          [class]="filterType() === 'video' ? 'px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[#34d399] font-semibold transition-colors flex items-center gap-1.5' : 'px-3.5 py-1.5 rounded-full bg-[#0a1311] border border-white/10 text-[#9cb1ab] hover:text-white font-medium transition-colors flex items-center gap-1.5'">
           <i class="ti ti-video text-xs"></i> Videos
         </button>
       </div>
@@ -89,8 +97,8 @@
 
     <!-- Results Section -->
     @if (isLoading()) {
-      <div class="text-center py-20 text-[#9cb1ab] text-xs flex flex-col items-center gap-2">
-        <div class="w-6 h-6 border-2 border-[#1D9E75] border-t-transparent rounded-full animate-spin"></div>
+      <div class="text-center py-20 text-[#9cb4ad] text-xs flex flex-col items-center gap-2.5">
+        <div class="w-6 h-6 border-2 border-[#34d399] border-t-transparent rounded-full animate-spin"></div>
         <span>Searching YouTube API...</span>
       </div>
     } @else if (filteredResults().length > 0) {
@@ -98,15 +106,15 @@
         @for (item of filteredResults(); track item.id) {
           <div
             (click)="openResult(item)"
-            class="group cursor-pointer bg-[#0c1513] hover:bg-[#121e1a] rounded-xl border border-white/8 hover:border-[#1D9E75]/40 transition-all p-4 flex gap-4 shadow-sm">
-            <div class="relative w-36 h-24 rounded-lg overflow-hidden bg-[#060c0a] flex-shrink-0">
+            class="app-card group cursor-pointer rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <div class="relative w-full aspect-video sm:aspect-auto sm:w-40 sm:h-28 rounded-xl overflow-hidden bg-[#040807] border border-white/6 flex-shrink-0">
               <img [src]="item.thumbnailUrl" [alt]="item.title" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              <div class="absolute bottom-1 right-1 bg-black/80 px-1.5 py-0.5 rounded text-[10px] text-white font-mono flex items-center gap-1">
+              <div class="absolute bottom-1.5 right-1.5 bg-black/80 border border-white/10 backdrop-blur-sm px-2 py-0.5 rounded-md text-[10px] text-white font-mono flex items-center gap-1">
                 @if (item.type === 'playlist') {
-                  <i class="ti ti-list text-[10px] text-[#1D9E75]"></i>
+                  <i class="ti ti-list text-[10px] text-[#34d399]"></i>
                   <span>Playlist</span>
                 } @else {
-                  <i class="ti ti-player-play text-[9px] text-[#1D9E75]"></i>
+                  <i class="ti ti-player-play-filled text-[9px] text-[#34d399]"></i>
                   <span>Video</span>
                 }
               </div>
@@ -114,29 +122,29 @@
 
             <div class="flex-1 min-w-0 flex flex-col justify-between">
               <div>
-                <h3 class="text-xs font-semibold text-white group-hover:text-[#1D9E75] transition-colors line-clamp-2 leading-snug mb-1">
+                <h3 class="font-display text-xs sm:text-sm font-semibold text-white group-hover:text-[#34d399] transition-colors line-clamp-2 leading-snug mb-1">
                   {{ item.title }}
                 </h3>
-                <div class="text-[11px] text-[#1D9E75] font-medium mb-1">
+                <div class="text-[11px] text-[#34d399] font-medium mb-1">
                   {{ item.channelTitle }}
                 </div>
-                <p class="text-[11px] text-[#9cb1ab] line-clamp-2 leading-relaxed">
+                <p class="text-[11px] text-[#9cb4ad] line-clamp-2 leading-relaxed">
                   {{ item.description }}
                 </p>
               </div>
 
-              <div class="flex items-center gap-2 pt-2 border-t border-white/5 mt-2">
+              <div class="flex items-center gap-2 pt-2.5 border-t border-white/8 mt-2.5">
                 <button
                   (click)="openResult(item)"
-                  class="text-[11px] font-medium text-white bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded flex items-center gap-1 transition-colors">
-                  <i class="ti ti-player-play text-[10px]"></i>
+                  class="text-[11px] font-semibold text-white bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/25 px-3 py-1 rounded-lg flex items-center gap-1.5 transition-colors">
+                  <i class="ti ti-player-play-filled text-[10px] text-[#34d399]"></i>
                   <span>Watch</span>
                 </button>
                 <button
                   (click)="saveAsCourse(item, $event)"
                   [disabled]="isSaved(item)"
-                  class="text-[11px] font-medium text-[#9cb1ab] hover:text-[#1D9E75] px-2 py-1 rounded flex items-center gap-1 transition-colors">
-                  <i [class]="isSaved(item) ? 'ti ti-check text-[#1D9E75]' : 'ti ti-plus'"></i>
+                  class="text-[11px] font-medium text-[#9cb4ad] hover:text-[#34d399] px-2.5 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1 transition-colors">
+                  <i [class]="isSaved(item) ? 'ti ti-check text-[#34d399]' : 'ti ti-plus'"></i>
                   <span>{{ isSaved(item) ? 'Saved' : 'Save to Library' }}</span>
                 </button>
               </div>
@@ -145,26 +153,28 @@
         }
       </div>
     } @else if (!hasSearched()) {
-      <div class="text-center py-16 px-6 bg-[#0c1513] rounded-xl border border-white/8 max-w-xl mx-auto">
-        <i class="ti ti-compass text-3xl text-[#1D9E75] mb-2 block"></i>
-        <h3 class="text-sm font-semibold text-white mb-1">Start exploring distraction-free</h3>
-        <p class="text-xs text-[#9cb1ab] mb-5">Type a topic above or pick one below to search YouTube lectures and playlists.</p>
+      <div class="text-center py-14 px-6 bg-[#0a1311]/90 rounded-2xl border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-xl mx-auto">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] flex items-center justify-center mx-auto mb-3">
+          <i class="ti ti-compass text-2xl"></i>
+        </div>
+        <h3 class="font-display text-base font-semibold text-white mb-1">Start exploring distraction-free</h3>
+        <p class="text-xs sm:text-sm text-[#9cb4ad] mb-5">Type a topic above or pick one below to search YouTube lectures and playlists.</p>
         <div class="flex flex-wrap items-center justify-center gap-2">
           @for (topic of suggestedTopics; track topic) {
             <button
               type="button"
               (click)="selectTopic(topic)"
-              class="text-xs px-3 py-1.5 rounded-full bg-[#121e1a] border border-white/10 text-[#9cb1ab] hover:text-white hover:border-[#1D9E75]/50 transition-colors">
+              class="text-xs px-3.5 py-1.5 rounded-full bg-[#060d0b] border border-white/10 text-[#9cb4ad] hover:text-white hover:border-emerald-400/45 hover:bg-emerald-500/10 transition-all">
               {{ topic }}
             </button>
           }
         </div>
       </div>
     } @else {
-      <div class="text-center py-20 bg-[#0c1513] rounded-xl border border-white/8 max-w-md mx-auto">
+      <div class="text-center py-20 px-6 bg-[#0a1311]/90 rounded-2xl border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-md mx-auto">
         <i class="ti ti-search text-3xl text-[#647b74] mb-2 block"></i>
-        <h3 class="text-sm font-semibold text-white mb-1">No results found</h3>
-        <p class="text-xs text-[#9cb1ab]">Try searching for something else, like "Python", "Data Structures", or "CS50".</p>
+        <h3 class="font-display text-sm font-semibold text-white mb-1">No results found</h3>
+        <p class="text-xs text-[#9cb4ad]">Try searching for something else, like "Python", "Data Structures", or "CS50".</p>
       </div>
     }
   </main>

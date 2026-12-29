@@ -18,6 +18,7 @@ export class Landing {
   copiedShortcut = signal<boolean>(false);
   faqOpenIndex = signal<number | null>(null);
   previewTab = signal<'transcript' | 'summary' | 'tasks'>('transcript');
+  mobileMenuOpen = signal<boolean>(false);
 
   readonly searchTopics = [
     'Computer Science',
@@ -75,6 +76,14 @@ export class Landing {
 
   toggleFaq(index: number) {
     this.faqOpenIndex.update((cur) => (cur === index ? null : index));
+  }
+
+  toggleMobileMenu() {
+    this.mobileMenuOpen.update((open) => !open);
+  }
+
+  closeMobileMenu() {
+    this.mobileMenuOpen.set(false);
   }
 
   extractYouTubeIds(input: string): { videoId?: string; playlistId?: string } | null {

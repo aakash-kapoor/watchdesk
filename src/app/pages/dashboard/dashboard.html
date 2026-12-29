@@ -1,75 +1,100 @@
-<div class="min-h-screen bg-[#060c0a] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/30">
+<div class="min-h-screen bg-[#040807] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/35 relative overflow-x-clip">
+  <div class="absolute inset-x-0 top-0 h-[520px] pointer-events-none app-ambient z-0"></div>
+
   <!-- Top Navigation Bar -->
-  <header class="h-14 border-b border-white/8 bg-[#0c1513]/90 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
-    <div class="flex items-center gap-6">
-      <a routerLink="/" class="flex items-center gap-2.5">
-        <div class="w-2.5 h-2.5 rounded-full bg-[#1D9E75]"></div>
-        <span class="font-semibold text-sm tracking-tight text-white">WatchDesk</span>
-      </a>
+  <header class="border-b border-white/8 bg-[#040807]/80 backdrop-blur-xl sticky top-0 z-50">
+    <div class="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-6 flex-shrink-0">
+        <a routerLink="/" class="flex items-center gap-2.5 group">
+          <img src="favicon.svg" alt="WatchDesk Logo" class="w-6 h-6 object-contain drop-shadow-[0_0_10px_rgba(52,211,153,0.45)] group-hover:scale-105 transition-transform" />
+          <span class="font-display font-bold text-sm sm:text-base tracking-tight text-white">WatchDesk</span>
+        </a>
 
-      <nav class="hidden md:flex items-center gap-1 text-xs">
-        <a routerLink="/dashboard" class="px-3 py-1.5 rounded-md bg-white/10 text-white font-medium">Dashboard</a>
-        <a routerLink="/library" class="px-3 py-1.5 rounded-md text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">Library</a>
-        <a routerLink="/search" class="px-3 py-1.5 rounded-md text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">Search</a>
-      </nav>
-    </div>
-
-    <!-- Quick Paste Search in Navbar -->
-    <div class="hidden sm:flex items-center flex-1 max-w-md mx-6">
-      <div class="w-full relative flex items-center">
-        <i class="ti ti-link text-xs text-white/40 absolute left-3"></i>
-        <input
-          type="text"
-          [(ngModel)]="urlInput"
-          (keyup.enter)="quickStart()"
-          placeholder="Paste YouTube link or playlist ID..."
-          class="w-full bg-[#121e1a] border border-white/8 rounded-full pl-8 pr-16 py-1.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75]"
-        />
-        <button
-          (click)="quickStart()"
-          class="absolute right-1.5 text-[11px] bg-[#1D9E75] hover:bg-[#0F6E56] text-white px-2.5 py-0.5 rounded-full font-medium transition-colors">
-          Open
-        </button>
+        <nav class="hidden md:flex items-center gap-1 text-xs">
+          <a routerLink="/dashboard" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold">Dashboard</a>
+          <a routerLink="/library" class="px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors">Library</a>
+          <a routerLink="/search" class="px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors">Search</a>
+        </nav>
       </div>
-    </div>
 
-    <!-- Right user controls -->
-    <div class="flex items-center gap-3">
-      <a routerLink="/search" class="w-8 h-8 rounded-lg hover:bg-white/5 text-[#9cb1ab] hover:text-white flex items-center justify-center transition-colors md:hidden" title="Search">
-        <i class="ti ti-search text-base"></i>
-      </a>
-      <a routerLink="/library" class="w-8 h-8 rounded-lg hover:bg-white/5 text-[#9cb1ab] hover:text-white flex items-center justify-center transition-colors relative" title="Bookmarks">
-        <i class="ti ti-bookmark text-base"></i>
-        @if (bookmarks().length > 0) {
-          <span class="w-2 h-2 rounded-full bg-[#1D9E75] absolute top-1.5 right-1.5"></span>
-        }
-      </a>
-
-      <!-- User Avatar / Logout -->
-      <div class="flex items-center gap-2 pl-2 border-l border-white/8">
-        <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center shadow-sm">
-          {{ getUserInitials() }}
+      <!-- Quick Paste Search in Navbar -->
+      <div class="hidden sm:flex items-center flex-1 max-w-md mx-2 lg:mx-6 min-w-0">
+        <div class="w-full relative flex items-center">
+          <i class="ti ti-link text-xs text-white/40 absolute left-3.5"></i>
+          <input
+            type="text"
+            [(ngModel)]="urlInput"
+            (keyup.enter)="quickStart()"
+            placeholder="Paste YouTube link or playlist ID..."
+            class="w-full bg-[#0b1512] border border-white/12 rounded-full pl-9 pr-16 py-2 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-[#34d399] transition-colors"
+          />
+          <button
+            (click)="quickStart()"
+            class="absolute right-1.5 text-[11px] btn-primary text-white px-3 py-1 rounded-full font-semibold">
+            Open
+          </button>
         </div>
-        <button
-          (click)="logout()"
-          title="Sign Out"
-          class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
-          <i class="ti ti-logout text-sm"></i>
-        </button>
+      </div>
+
+      <!-- Right user controls -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <a routerLink="/library" class="w-8 h-8 rounded-lg hover:bg-white/6 text-[#9cb1ab] hover:text-white flex items-center justify-center transition-colors relative" title="Bookmarks">
+          <i class="ti ti-bookmark text-base"></i>
+          @if (bookmarks().length > 0) {
+            <span class="w-2 h-2 rounded-full bg-[#34d399] shadow-[0_0_8px_#34d399] absolute top-1.5 right-1.5"></span>
+          }
+        </a>
+
+        <!-- User Avatar / Logout -->
+        <div class="flex items-center gap-2 pl-2 border-l border-white/10">
+          <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center shadow-sm">
+            {{ getUserInitials() }}
+          </div>
+          <button
+            (click)="logout()"
+            title="Sign Out"
+            class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
+            <i class="ti ti-logout text-sm"></i>
+          </button>
+        </div>
       </div>
     </div>
+
+    <!-- Mobile Sub-Nav -->
+    <nav class="flex md:hidden items-center gap-1.5 px-4 pb-2.5 text-xs overflow-x-auto no-scrollbar">
+      <a routerLink="/dashboard" class="flex-1 text-center px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold whitespace-nowrap">Dashboard</a>
+      <a routerLink="/library" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Library</a>
+      <a routerLink="/search" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Search</a>
+    </nav>
   </header>
 
   <!-- Dashboard Main Content -->
-  <main class="flex-1 max-w-6xl mx-auto w-full px-6 py-8 space-y-10">
+  <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-8 sm:space-y-10 relative z-10">
+    <!-- Mobile Quick Paste URL -->
+    <div class="sm:hidden relative flex items-center">
+      <i class="ti ti-link text-xs text-white/40 absolute left-3.5"></i>
+      <input
+        type="text"
+        [(ngModel)]="urlInput"
+        (keyup.enter)="quickStart()"
+        placeholder="Paste YouTube link or playlist ID..."
+        class="w-full bg-[#0b1512] border border-white/12 rounded-xl pl-9 pr-16 py-2.5 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-[#34d399]"
+      />
+      <button
+        (click)="quickStart()"
+        class="absolute right-1.5 text-xs btn-primary text-white px-3 py-1.5 rounded-lg font-semibold">
+        Open
+      </button>
+    </div>
+
     <!-- Welcome Greeting & Quick Start Banner -->
-    <div class="p-6 rounded-xl bg-gradient-to-r from-[#0c1513] to-[#121e1a] border border-white/8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
-      <div>
-        <h1 class="text-xl font-bold text-white mb-1 flex items-center gap-2">
+    <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#11221d] via-[#0b1613] to-[#08100e] border border-emerald-400/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_50px_-18px_rgba(0,0,0,0.8)]">
+      <div class="min-w-0">
+        <h1 class="font-display text-lg sm:text-2xl font-bold tracking-tight text-white mb-1.5 flex flex-wrap items-center gap-2.5">
           <span>Welcome back, {{ auth.currentUser()?.displayName || 'Learner' }}</span>
-          <span class="text-sm font-normal text-[#1D9E75] bg-[#1D9E75]/10 px-2 py-0.5 rounded-full">Distraction-Free Mode</span>
+          <span class="text-[11px] font-mono font-semibold text-[#34d399] bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 rounded-full">Distraction-Free Mode</span>
         </h1>
-        <p class="text-xs text-[#9cb1ab]">
+        <p class="text-xs sm:text-sm text-[#9cb4ad] leading-relaxed">
           Pick up right where you left off or convert any new YouTube video into an organized lesson.
         </p>
       </div>
@@ -77,16 +102,16 @@
       @if (inProgressCourses().length > 0) {
         <button
           (click)="resumeCourse(inProgressCourses()[0])"
-          class="bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition-all flex items-center gap-2 shadow-sm flex-shrink-0">
-          <i class="ti ti-player-play-filled text-sm"></i>
-          <span class="max-w-[220px] truncate">Resume: {{ inProgressCourses()[0].title }}</span>
+          class="w-full md:w-auto justify-center btn-primary text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 flex-shrink-0 min-w-0">
+          <i class="ti ti-player-play-filled text-sm flex-shrink-0"></i>
+          <span class="max-w-full md:max-w-[240px] truncate">Resume: {{ inProgressCourses()[0].title }}</span>
         </button>
       } @else if (communityCourses().length > 0) {
         <button
           (click)="resumeCourse(communityCourses()[0])"
-          class="bg-[#1D9E75] hover:bg-[#0F6E56] text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition-all flex items-center gap-2 shadow-sm flex-shrink-0">
-          <i class="ti ti-sparkles text-sm"></i>
-          <span>Start: {{ communityCourses()[0].title }}</span>
+          class="w-full md:w-auto justify-center btn-primary text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 flex-shrink-0 min-w-0">
+          <i class="ti ti-sparkles text-sm flex-shrink-0"></i>
+          <span class="max-w-full md:max-w-[240px] truncate">Start: {{ communityCourses()[0].title }}</span>
         </button>
       }
     </div>
@@ -95,74 +120,76 @@
     <section>
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
-          <i class="ti ti-bolt text-[#1D9E75] text-base"></i>
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-white">Continue Learning</h2>
+          <i class="ti ti-bolt text-[#34d399] text-base"></i>
+          <h2 class="font-display text-sm font-bold uppercase tracking-wider text-white">Continue Learning</h2>
         </div>
-        <span class="text-xs text-[#9cb1ab]">{{ inProgressCourses().length }} active courses</span>
+        <span class="text-xs font-mono text-[#9cb1ab]">{{ inProgressCourses().length }} active courses</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (course of inProgressCourses(); track course.id) {
           <div
             (click)="resumeCourse(course)"
-            class="group cursor-pointer bg-[#0c1513] hover:bg-[#121e1a] rounded-xl border border-white/8 hover:border-[#1D9E75]/40 transition-all p-4 flex flex-col justify-between shadow-sm">
+            class="app-card group cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
             <div>
-              <div class="relative rounded-lg overflow-hidden h-36 mb-3 bg-[#060c0a]">
+              <div class="relative rounded-xl overflow-hidden h-36 mb-3.5 bg-[#040807] border border-white/6">
                 <img [src]="course.thumbnailUrl" [alt]="course.title" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent"></div>
                 <div class="absolute top-2 right-2 flex items-center gap-1.5">
                   <button
                     (click)="toggleBookmark($event, course.id)"
                     [title]="isBookmarked(course.id) ? 'Remove bookmark' : 'Bookmark course'"
-                    class="w-7 h-7 rounded-md bg-black/60 hover:bg-black text-white/80 hover:text-[#1D9E75] flex items-center justify-center transition-colors">
-                    <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#1D9E75]' : 'ti ti-bookmark'"></i>
+                    class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-[#34d399] flex items-center justify-center transition-colors backdrop-blur-sm">
+                    <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#34d399]' : 'ti ti-bookmark'"></i>
                   </button>
                   <button
                     (click)="removeFromContinueLearning($event, course.id)"
                     title="Remove from Continue Learning"
-                    class="w-7 h-7 rounded-md bg-black/60 hover:bg-black text-white/80 hover:text-rose-400 flex items-center justify-center transition-colors">
+                    class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-rose-400 flex items-center justify-center transition-colors backdrop-blur-sm">
                     <i class="ti ti-x text-xs"></i>
                   </button>
                 </div>
-                <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] text-white/80 font-mono">
+                <div class="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[11px] text-white/90 font-mono">
                   <span>{{ course.lessons.length }} Lessons</span>
-                  <span>{{ getCourseProgress(course.id) }}%</span>
+                  <span class="text-[#34d399] font-semibold">{{ getCourseProgress(course.id) }}%</span>
                 </div>
               </div>
 
-              <h3 class="text-sm font-semibold text-white group-hover:text-[#1D9E75] transition-colors line-clamp-1 mb-1">
+              <h3 class="font-display text-sm font-semibold text-white group-hover:text-[#34d399] transition-colors line-clamp-1 mb-1">
                 {{ course.title }}
               </h3>
-              <p class="text-xs text-[#9cb1ab] line-clamp-2 leading-relaxed mb-3">
+              <p class="text-xs text-[#9cb4ad] line-clamp-2 leading-relaxed mb-3.5">
                 {{ course.description }}
               </p>
             </div>
 
             <!-- Progress Bar -->
             <div>
-              <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2">
+              <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2.5">
                 <div
-                  class="h-full bg-[#1D9E75] rounded-full transition-all duration-500"
+                  class="h-full bg-gradient-to-r from-[#1D9E75] to-[#34d399] rounded-full transition-all duration-500"
                   [style.width.%]="getCourseProgress(course.id)">
                 </div>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-[#9cb1ab]">
+              <div class="flex items-center justify-between text-[11px] text-[#9cb4ad]">
                 <span>Resume lesson</span>
-                <i class="ti ti-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                <i class="ti ti-arrow-right text-xs text-[#34d399] group-hover:translate-x-1 transition-transform"></i>
               </div>
             </div>
           </div>
         }
 
         @if (inProgressCourses().length === 0) {
-          <div class="col-span-full py-8 px-6 bg-[#0c1513] border border-white/5 rounded-xl text-center text-xs text-[#9cb1ab]">
-            <i class="ti ti-player-play text-2xl text-[#1D9E75] mb-2 block"></i>
-            <p class="font-medium text-white mb-1">No active courses yet</p>
-            <p class="mb-4">Paste any YouTube video or playlist link above, or choose a starter course below to begin.</p>
+          <div class="col-span-full py-10 px-6 bg-[#0a1311]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] rounded-2xl text-center text-xs text-[#9cb4ad]">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] flex items-center justify-center mx-auto mb-3">
+              <i class="ti ti-player-play-filled text-xl"></i>
+            </div>
+            <p class="font-display font-semibold text-sm text-white mb-1">No active courses yet</p>
+            <p class="mb-4 max-w-md mx-auto">Paste any YouTube video or playlist link above, or choose a starter course below to begin.</p>
             @if (communityCourses().length > 0) {
               <button
                 (click)="resumeCourse(communityCourses()[0])"
-                class="px-4 py-2 bg-[#1D9E75]/15 hover:bg-[#1D9E75] text-[#1D9E75] hover:text-white rounded-lg font-medium transition-colors inline-flex items-center gap-1.5">
+                class="px-4 py-2 btn-primary text-white rounded-xl font-semibold inline-flex items-center gap-1.5">
                 <i class="ti ti-sparkles text-xs"></i>
                 <span>Start {{ communityCourses()[0].title }}</span>
               </button>
@@ -177,25 +204,25 @@
       <section>
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
-            <i class="ti ti-bookmark text-[#1D9E75] text-base"></i>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-white">Bookmarked Courses</h2>
+            <i class="ti ti-bookmark text-[#34d399] text-base"></i>
+            <h2 class="font-display text-sm font-bold uppercase tracking-wider text-white">Bookmarked Courses</h2>
           </div>
-          <a routerLink="/library" class="text-xs text-[#1D9E75] hover:underline">View all in Library</a>
+          <a routerLink="/library" class="text-xs text-[#34d399] hover:underline font-medium">View all in Library</a>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           @for (course of bookmarkedList(); track course.id) {
             <div
               (click)="resumeCourse(course)"
-              class="cursor-pointer bg-[#0c1513] hover:bg-[#121e1a] rounded-xl border border-white/8 hover:border-[#1D9E75]/40 transition-all p-3 flex gap-3 items-center">
-              <img [src]="course.thumbnailUrl" [alt]="course.title" class="w-20 h-14 rounded-lg object-cover flex-shrink-0" />
+              class="app-card cursor-pointer rounded-2xl p-3 flex gap-3 items-center">
+              <img [src]="course.thumbnailUrl" [alt]="course.title" class="w-20 h-14 rounded-xl object-cover flex-shrink-0 border border-white/8" />
               <div class="flex-1 min-w-0">
-                <h4 class="text-xs font-medium text-white truncate mb-0.5">{{ course.title }}</h4>
-                <p class="text-[11px] text-[#9cb1ab]">{{ course.lessons.length }} Lessons • {{ getCourseProgress(course.id) }}% done</p>
+                <h4 class="text-xs font-semibold text-white truncate mb-0.5">{{ course.title }}</h4>
+                <p class="text-[11px] font-mono text-[#9cb4ad]">{{ course.lessons.length }} Lessons • {{ getCourseProgress(course.id) }}%</p>
               </div>
               <button
                 (click)="toggleBookmark($event, course.id)"
-                class="p-1.5 text-[#1D9E75] hover:text-white">
+                class="p-1.5 text-[#34d399] hover:text-white transition-colors">
                 <i class="ti ti-bookmark-filled text-sm"></i>
               </button>
             </div>
@@ -208,39 +235,39 @@
     <section>
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
-          <i class="ti ti-sparkles text-[#1D9E75] text-base"></i>
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-white">Discover Community Courses</h2>
+          <i class="ti ti-sparkles text-[#34d399] text-base"></i>
+          <h2 class="font-display text-sm font-bold uppercase tracking-wider text-white">Discover Community Courses</h2>
         </div>
-        <a routerLink="/search" class="text-xs text-[#1D9E75] hover:underline">Explore YouTube</a>
+        <a routerLink="/search" class="text-xs text-[#34d399] hover:underline font-medium">Explore YouTube</a>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (course of communityCourses(); track course.id) {
           <div
             (click)="resumeCourse(course)"
-            class="group cursor-pointer bg-[#0c1513] hover:bg-[#121e1a] rounded-xl border border-white/8 hover:border-[#1D9E75]/40 transition-all p-4 flex flex-col justify-between">
+            class="app-card group cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
             <div>
-              <div class="relative rounded-lg overflow-hidden h-36 mb-3 bg-[#060c0a]">
+              <div class="relative rounded-xl overflow-hidden h-36 mb-3.5 bg-[#040807] border border-white/6">
                 <img [src]="course.thumbnailUrl" [alt]="course.title" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 <button
                   (click)="toggleBookmark($event, course.id)"
                   [title]="isBookmarked(course.id) ? 'Remove bookmark' : 'Bookmark course'"
-                  class="absolute top-2 right-2 w-7 h-7 rounded-md bg-black/60 hover:bg-black text-white/80 hover:text-[#1D9E75] flex items-center justify-center transition-colors">
-                  <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#1D9E75]' : 'ti ti-bookmark'"></i>
+                  class="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-[#34d399] flex items-center justify-center transition-colors backdrop-blur-sm">
+                  <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#34d399]' : 'ti ti-bookmark'"></i>
                 </button>
               </div>
-              <h3 class="text-xs font-semibold text-white group-hover:text-[#1D9E75] transition-colors line-clamp-1 mb-1">
+              <h3 class="font-display text-sm font-semibold text-white group-hover:text-[#34d399] transition-colors line-clamp-1 mb-1">
                 {{ course.title }}
               </h3>
-              <p class="text-[11px] text-[#9cb1ab] line-clamp-2 leading-relaxed">
+              <p class="text-xs text-[#9cb4ad] line-clamp-2 leading-relaxed">
                 {{ course.description }}
               </p>
             </div>
 
-            <div class="mt-4 pt-3 border-t border-white/8 flex items-center justify-between text-[11px] text-[#9cb1ab]">
-              <span>{{ course.lessons.length }} Lessons</span>
-              <span class="text-[#1D9E75] font-medium flex items-center gap-1">
-                Start <i class="ti ti-player-play text-[10px]"></i>
+            <div class="mt-4 pt-3 border-t border-white/8 flex items-center justify-between text-[11px] text-[#9cb4ad]">
+              <span class="font-mono">{{ course.lessons.length }} Lessons</span>
+              <span class="text-[#34d399] font-semibold flex items-center gap-1">
+                Start <i class="ti ti-player-play-filled text-[10px]"></i>
               </span>
             </div>
           </div>

@@ -1,68 +1,74 @@
-<div class="min-h-screen bg-[#060c0a] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/30">
+<div class="min-h-screen bg-[#040807] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/35 relative overflow-x-clip">
+  <div class="absolute inset-x-0 top-0 h-[480px] pointer-events-none app-ambient z-0"></div>
+
   <!-- Top Navigation Bar -->
-  <header class="h-14 border-b border-white/8 bg-[#0c1513]/90 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
-    <div class="flex items-center gap-6">
-      <a routerLink="/" class="flex items-center gap-2.5">
-        <div class="w-2.5 h-2.5 rounded-full bg-[#1D9E75]"></div>
-        <span class="font-semibold text-sm tracking-tight text-white">WatchDesk</span>
-      </a>
+  <header class="border-b border-white/8 bg-[#040807]/80 backdrop-blur-xl sticky top-0 z-50">
+    <div class="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-6">
+        <a routerLink="/" class="flex items-center gap-2.5 group">
+          <img src="favicon.svg" alt="WatchDesk Logo" class="w-6 h-6 object-contain drop-shadow-[0_0_10px_rgba(52,211,153,0.45)] group-hover:scale-105 transition-transform" />
+          <span class="font-display font-bold text-sm sm:text-base tracking-tight text-white">WatchDesk</span>
+        </a>
 
-      <nav class="hidden md:flex items-center gap-1 text-xs">
-        <a routerLink="/dashboard" class="px-3 py-1.5 rounded-md text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">Dashboard</a>
-        <a routerLink="/library" class="px-3 py-1.5 rounded-md bg-white/10 text-white font-medium">Library</a>
-        <a routerLink="/search" class="px-3 py-1.5 rounded-md text-[#9cb1ab] hover:text-white hover:bg-white/5 transition-colors">Search</a>
-      </nav>
-    </div>
-
-    <!-- Right user controls -->
-    <div class="flex items-center gap-3">
-      <div class="flex md:hidden items-center gap-1 text-[11px]">
-        <a routerLink="/dashboard" class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white">Dashboard</a>
-        <a routerLink="/search" class="px-2 py-1 rounded text-[#9cb1ab] hover:text-white">Search</a>
+        <nav class="hidden md:flex items-center gap-1 text-xs">
+          <a routerLink="/dashboard" class="px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors">Dashboard</a>
+          <a routerLink="/library" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold">Library</a>
+          <a routerLink="/search" class="px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors">Search</a>
+        </nav>
       </div>
 
-      <a routerLink="/search" class="hidden md:flex w-8 h-8 rounded-lg hover:bg-white/5 text-[#9cb1ab] hover:text-white items-center justify-center transition-colors" title="Search">
-        <i class="ti ti-search text-base"></i>
-      </a>
+      <!-- Right user controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a routerLink="/search" class="hidden md:flex w-8 h-8 rounded-lg hover:bg-white/6 text-[#9cb1ab] hover:text-white items-center justify-center transition-colors" title="Search">
+          <i class="ti ti-search text-base"></i>
+        </a>
 
-      <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center ml-1 shadow-sm">
-        {{ getUserInitials() }}
+        <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center shadow-sm">
+          {{ getUserInitials() }}
+        </div>
+
+        <button
+          (click)="logout()"
+          title="Sign Out"
+          class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
+          <i class="ti ti-logout text-sm"></i>
+        </button>
       </div>
-
-      <button
-        (click)="logout()"
-        title="Sign Out"
-        class="text-xs text-[#9cb1ab] hover:text-rose-400 p-1 rounded transition-colors">
-        <i class="ti ti-logout text-sm"></i>
-      </button>
     </div>
+
+    <!-- Mobile Sub-Nav -->
+    <nav class="flex md:hidden items-center gap-1.5 px-4 pb-2.5 text-xs overflow-x-auto no-scrollbar">
+      <a routerLink="/dashboard" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Dashboard</a>
+      <a routerLink="/library" class="flex-1 text-center px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] font-semibold whitespace-nowrap">Library</a>
+      <a routerLink="/search" class="flex-1 text-center px-3 py-1.5 rounded-lg text-[#9cb1ab] hover:text-white hover:bg-white/6 transition-colors whitespace-nowrap">Search</a>
+    </nav>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl mx-auto w-full px-6 py-8">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+  <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sm:mb-8">
       <div>
-        <h1 class="text-2xl font-bold text-white mb-1">Your Learning Library</h1>
-        <p class="text-xs text-[#9cb1ab]">All saved courses, bookmarked lectures, and in-progress learning.</p>
+        <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mb-1">Your Learning Library</h1>
+        <p class="text-xs sm:text-sm text-[#9cb4ad]">All saved courses, bookmarked lectures, and in-progress learning.</p>
       </div>
 
       <!-- Filter Tabs & Search -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <!-- Filter Tabs -->
-        <div class="flex items-center bg-[#0c1513] border border-white/8 rounded-lg p-1 text-xs">
+        <div class="flex items-center bg-[#0a1311] border border-white/10 rounded-xl p-1 text-xs w-full sm:w-auto gap-1">
           <button
             (click)="activeFilter.set('all')"
-            [class]="activeFilter() === 'all' ? 'px-3 py-1 rounded bg-white/10 text-white font-medium transition-colors' : 'px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors'">
+            [class]="activeFilter() === 'all' ? 'flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg bg-emerald-500/18 border border-emerald-400/25 text-[#34d399] font-semibold transition-colors' : 'flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-[#9cb1ab] hover:text-white font-medium transition-colors'">
             All ({{ allCourses().length }})
           </button>
           <button
             (click)="activeFilter.set('in-progress')"
-            [class]="activeFilter() === 'in-progress' ? 'px-3 py-1 rounded bg-white/10 text-white font-medium transition-colors' : 'px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors'">
+            [class]="activeFilter() === 'in-progress' ? 'flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg bg-emerald-500/18 border border-emerald-400/25 text-[#34d399] font-semibold transition-colors' : 'flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-[#9cb1ab] hover:text-white font-medium transition-colors'">
             In Progress
           </button>
           <button
             (click)="activeFilter.set('completed')"
-            [class]="activeFilter() === 'completed' ? 'px-3 py-1 rounded bg-white/10 text-white font-medium transition-colors' : 'px-3 py-1 rounded text-[#9cb1ab] font-medium transition-colors'">
+            [class]="activeFilter() === 'completed' ? 'flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg bg-emerald-500/18 border border-emerald-400/25 text-[#34d399] font-semibold transition-colors' : 'flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-[#9cb1ab] hover:text-white font-medium transition-colors'">
             Completed
           </button>
         </div>
@@ -75,7 +81,7 @@
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
             placeholder="Filter courses..."
-            class="bg-[#0c1513] border border-white/8 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-[#1D9E75] w-full sm:w-48"
+            class="bg-[#0b1512] border border-white/12 rounded-xl pl-8 pr-3 py-2 sm:py-1.5 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-[#34d399] w-full sm:w-48 transition-colors"
           />
         </div>
       </div>
@@ -83,47 +89,48 @@
 
     <!-- Course Grid -->
     @if (filteredCourses().length > 0) {
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         @for (course of filteredCourses(); track course.id) {
           <div
             (click)="openCourse(course)"
-            class="group cursor-pointer bg-[#0c1513] hover:bg-[#121e1a] rounded-xl border border-white/8 hover:border-[#1D9E75]/40 transition-all p-4 flex flex-col justify-between shadow-sm">
+            class="app-card group cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
             <div>
-              <div class="relative rounded-lg overflow-hidden h-40 mb-3 bg-[#060c0a]">
+              <div class="relative rounded-xl overflow-hidden h-40 mb-3.5 bg-[#040807] border border-white/6">
                 <img [src]="course.thumbnailUrl" [alt]="course.title" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
                 <div class="absolute top-2 right-2 flex items-center gap-1.5">
                   <button
                     (click)="toggleBookmark($event, course.id)"
                     [title]="isBookmarked(course.id) ? 'Remove bookmark' : 'Bookmark course'"
-                    class="w-7 h-7 rounded-md bg-black/60 hover:bg-black text-white/80 hover:text-[#1D9E75] flex items-center justify-center transition-colors">
-                    <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#1D9E75]' : 'ti ti-bookmark'"></i>
+                    class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-[#34d399] flex items-center justify-center transition-colors backdrop-blur-sm">
+                    <i [class]="isBookmarked(course.id) ? 'ti ti-bookmark-filled text-[#34d399]' : 'ti ti-bookmark'"></i>
                   </button>
                   @if (canDeleteCourse(course)) {
                     <button
                       (click)="removeCourse($event, course)"
                       title="Delete course"
-                      class="w-7 h-7 rounded-md bg-black/60 hover:bg-black text-white/80 hover:text-rose-400 flex items-center justify-center transition-colors">
+                      class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-rose-400 flex items-center justify-center transition-colors backdrop-blur-sm">
                       <i class="ti ti-trash text-xs"></i>
                     </button>
                   } @else if (isStarted(course.id)) {
                     <button
                       (click)="resetCourseProgress($event, course.id)"
                       title="Reset course progress"
-                      class="w-7 h-7 rounded-md bg-black/60 hover:bg-black text-white/80 hover:text-rose-400 flex items-center justify-center transition-colors">
+                      class="w-7 h-7 rounded-lg bg-black/65 hover:bg-black border border-white/10 text-white/85 hover:text-rose-400 flex items-center justify-center transition-colors backdrop-blur-sm">
                       <i class="ti ti-rotate text-xs"></i>
                     </button>
                   }
                 </div>
-                <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] text-white/80 font-mono">
-                  <span class="bg-black/60 px-2 py-0.5 rounded">{{ course.lessons.length }} Lessons</span>
-                  <span class="bg-[#1D9E75] text-white px-2 py-0.5 rounded font-semibold">{{ getCourseProgress(course.id) }}%</span>
+                <div class="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[11px] text-white/90 font-mono">
+                  <span class="bg-black/65 backdrop-blur-sm px-2 py-0.5 rounded-md border border-white/10">{{ course.lessons.length }} Lessons</span>
+                  <span class="bg-emerald-500/90 text-white px-2 py-0.5 rounded-md font-semibold">{{ getCourseProgress(course.id) }}%</span>
                 </div>
               </div>
 
-              <h3 class="text-sm font-semibold text-white group-hover:text-[#1D9E75] transition-colors line-clamp-1 mb-1">
+              <h3 class="font-display text-sm font-semibold text-white group-hover:text-[#34d399] transition-colors line-clamp-1 mb-1">
                 {{ course.title }}
               </h3>
-              <p class="text-xs text-[#9cb1ab] line-clamp-2 leading-relaxed mb-4">
+              <p class="text-xs text-[#9cb4ad] line-clamp-2 leading-relaxed mb-4">
                 {{ course.description }}
               </p>
             </div>
@@ -132,16 +139,16 @@
             <div>
               <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-3">
                 <div
-                  class="h-full bg-[#1D9E75] rounded-full transition-all duration-300"
+                  class="h-full bg-gradient-to-r from-[#1D9E75] to-[#34d399] rounded-full transition-all duration-300"
                   [style.width.%]="getCourseProgress(course.id)">
                 </div>
               </div>
-              <div class="flex items-center justify-between text-xs text-[#9cb1ab]">
-                <span class="font-medium text-white/80">
+              <div class="flex items-center justify-between text-xs text-[#9cb4ad]">
+                <span class="font-medium text-white/85">
                   {{ getCourseProgress(course.id) === 100 ? 'Completed' : (getCourseProgress(course.id) > 0 ? 'In progress' : 'Not started') }}
                 </span>
-                <span class="text-[#1D9E75] font-semibold flex items-center gap-1">
-                  Open Player <i class="ti ti-arrow-right text-xs"></i>
+                <span class="text-[#34d399] font-semibold flex items-center gap-1">
+                  Open Player <i class="ti ti-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
                 </span>
               </div>
             </div>
@@ -149,11 +156,13 @@
         }
       </div>
     } @else {
-      <div class="text-center py-20 bg-[#0c1513] rounded-xl border border-white/8 max-w-md mx-auto">
-        <i class="ti ti-books text-4xl text-[#647b74] mb-3 block"></i>
-        <h3 class="text-sm font-semibold text-white mb-1">No courses found</h3>
-        <p class="text-xs text-[#9cb1ab] mb-6">There are no courses matching your current filter criteria.</p>
-        <a routerLink="/search" class="inline-flex items-center gap-2 text-xs bg-[#1D9E75] hover:bg-[#0F6E56] text-white font-medium px-4 py-2 rounded-lg transition-colors">
+      <div class="text-center py-20 px-6 bg-[#0a1311]/90 rounded-2xl border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-md mx-auto">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-[#34d399] flex items-center justify-center mx-auto mb-3">
+          <i class="ti ti-books text-2xl"></i>
+        </div>
+        <h3 class="font-display text-sm font-semibold text-white mb-1">No courses found</h3>
+        <p class="text-xs text-[#9cb4ad] mb-6">There are no courses matching your current filter criteria.</p>
+        <a routerLink="/search" class="inline-flex items-center gap-2 text-xs btn-primary text-white font-semibold px-4 py-2.5 rounded-xl">
           <i class="ti ti-search text-sm"></i>
           <span>Search YouTube</span>
         </a>
