@@ -50,6 +50,10 @@ src/environments/environment.production.ts
 src/environments/environment.*.ts
 !src/environments/environment.example.ts
 
+# Firebase CLI local project alias & deploy cache
+.firebaserc
+.firebase/
+
 # Archives
 *.zip
 
