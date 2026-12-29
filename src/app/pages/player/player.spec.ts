@@ -117,6 +117,7 @@ describe('Player', () => {
             saveResumeTime: vi.fn(),
             getProgress: () => ({ completedLessons: [], progressPercent: 0 }),
             progressMap: progressMapSignal,
+            isSyncing: signal(false),
             getCommunityCourses: () => signal([]),
             communityCourses: signal([]),
             recordCourseStarted: recordCourseStartedMock,

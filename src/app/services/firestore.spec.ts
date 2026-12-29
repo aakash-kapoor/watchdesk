@@ -302,4 +302,24 @@ describe('FirestoreService', () => {
     expect(service.notes().some((n) => n.text === 'Guest note')).toBe(true);
     expect(service.tasks().some((t) => t.text === 'Guest goal')).toBe(true);
   });
+
+  it('should not reload or clear notes when currentUser updates with the same uid', async () => {
+    currentUserSignal.set({ uid: 'user-same', isAnonymous: false });
+    TestBed.flushEffects();
+
+    await service.saveNote({
+      id: 'n_same',
+      videoId: 'v-same',
+      courseId: 'c-same',
+      text: 'Keep me',
+      timestamp: 5,
+    });
+    expect(service.notes()).toHaveLength(1);
+
+    currentUserSignal.set({ uid: 'user-same', isAnonymous: false });
+    TestBed.flushEffects();
+
+    expect(service.notes()).toHaveLength(1);
+    expect(service.notes()[0].text).toBe('Keep me');
+  });
 });

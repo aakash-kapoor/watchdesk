@@ -1,0 +1,209 @@
+<div class="min-h-screen bg-[#040807] text-[#f1f5f3] flex flex-col selection:bg-[#1D9E75]/35 relative overflow-x-clip">
+  <div class="absolute inset-x-0 top-0 h-[560px] pointer-events-none app-ambient z-0"></div>
+
+  <!-- Minimal Header -->
+  <header class="border-b border-white/8 bg-[#040807]/80 backdrop-blur-xl sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <a routerLink="/" class="flex items-center gap-2.5 group">
+        <img src="favicon.svg" alt="WatchDesk Logo" class="w-6 h-6 object-contain drop-shadow-[0_0_10px_rgba(52,211,153,0.45)] group-hover:scale-105 transition-transform" />
+        <span class="font-display font-bold text-sm sm:text-base tracking-tight text-white">WatchDesk</span>
+      </a>
+
+      <a routerLink="/" class="text-xs text-[#9cb1ab] hover:text-white flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-white/6 transition-colors">
+        <i class="ti ti-arrow-left text-sm"></i>
+        <span>Back to Home</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center px-4 py-8 sm:py-12 relative z-10">
+    <div class="w-full max-w-md rounded-2xl bg-[#0b1512]/95 border border-white/12 p-6 sm:p-8 shadow-[0_28px_80px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <!-- Guest Sync Notice -->
+      @if (auth.isLoggedIn() && auth.currentUser()?.isAnonymous) {
+        <div class="mb-5 p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/25 flex items-start gap-2.5 text-xs text-[#b7d6c8]">
+          <i class="ti ti-cloud-upload text-[#34d399] text-base flex-shrink-0 mt-0.5"></i>
+          <span>You're in Guest Mode. Sign in or create an account below to sync your local courses, notes, and progress to the cloud.</span>
+        </div>
+      }
+
+      <div class="text-center mb-6">
+        <h1 class="font-display text-2xl font-bold text-white tracking-tight mb-1.5">
+          @if (resetMode()) {
+            Reset your password
+          } @else if (mode() === 'signup') {
+            Create your study account
+          } @else {
+            Welcome back
+          }
+        </h1>
+        <p class="text-xs sm:text-sm text-[#9cb4ad]">
+          @if (resetMode()) {
+            We'll email you a link to reset your password.
+          } @else if (mode() === 'signup') {
+            Sync audited courses, timestamped notes, and progress across devices.
+          } @else {
+            Sign in to access your audited courses and synced notes.
+          }
+        </p>
+      </div>
+
+      <!-- Mode Switcher -->
+      @if (!resetMode()) {
+        <div class="flex items-center bg-[#060d0b] border border-white/10 rounded-xl p-1 text-xs mb-6 gap-1">
+          <button
+            type="button"
+            (click)="switchMode('signin')"
+            [class]="mode() === 'signin' ? 'flex-1 py-2 rounded-lg bg-emerald-500/18 border border-emerald-400/25 text-[#34d399] font-semibold transition-colors' : 'flex-1 py-2 rounded-lg text-[#9cb1ab] hover:text-white font-medium transition-colors'">
+            Sign In
+          </button>
+          <button
+            type="button"
+            (click)="switchMode('signup')"
+            [class]="mode() === 'signup' ? 'flex-1 py-2 rounded-lg bg-emerald-500/18 border border-emerald-400/25 text-[#34d399] font-semibold transition-colors' : 'flex-1 py-2 rounded-lg text-[#9cb1ab] hover:text-white font-medium transition-colors'">
+            Create Account
+          </button>
+        </div>
+      }
+
+      <!-- Feedback Messages -->
+      @if (errorMessage()) {
+        <div class="mb-4 p-3 rounded-xl bg-rose-500/12 border border-rose-500/25 text-xs text-rose-300 flex items-start gap-2">
+          <i class="ti ti-alert-circle text-sm flex-shrink-0 mt-0.5"></i>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+      @if (infoMessage()) {
+        <div class="mb-4 p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/25 text-xs text-[#a7f3d0] flex items-start gap-2">
+          <i class="ti ti-circle-check text-sm flex-shrink-0 mt-0.5"></i>
+          <span>{{ infoMessage() }}</span>
+        </div>
+      }
+
+      @if (resetMode()) {
+        <form (ngSubmit)="sendResetEmail()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-[#9cb4ad] mb-1.5">Email Address</label>
+            <input
+              type="email"
+              [(ngModel)]="email"
+              name="resetEmail"
+              required
+              placeholder="you@example.com"
+              class="w-full bg-[#060d0b] border border-white/12 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#34d399]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="isSubmitting()"
+            class="w-full py-2.5 btn-primary disabled:opacity-50 text-white rounded-xl text-sm font-semibold">
+            Send Reset Link
+          </button>
+
+          <button
+            type="button"
+            (click)="resetMode.set(false)"
+            class="w-full py-2 text-xs text-[#9cb1ab] hover:text-white transition-colors">
+            Back to Sign In
+          </button>
+        </form>
+      } @else {
+        <!-- Email / Password Form -->
+        <form (ngSubmit)="submitEmailAuth()" class="space-y-4">
+          @if (mode() === 'signup') {
+            <div>
+              <label class="block text-xs font-medium text-[#9cb4ad] mb-1.5">Full Name</label>
+              <input
+                type="text"
+                [(ngModel)]="displayName"
+                name="displayName"
+                placeholder="Your name"
+                class="w-full bg-[#060d0b] border border-white/12 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#34d399]"
+              />
+            </div>
+          }
+
+          <div>
+            <label class="block text-xs font-medium text-[#9cb4ad] mb-1.5">Email Address</label>
+            <input
+              type="email"
+              [(ngModel)]="email"
+              name="email"
+              required
+              placeholder="you@example.com"
+              class="w-full bg-[#060d0b] border border-white/12 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#34d399]"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-medium text-[#9cb4ad]">Password</label>
+              @if (mode() === 'signin') {
+                <button
+                  type="button"
+                  (click)="openResetMode()"
+                  class="text-[11px] text-[#34d399] hover:underline">
+                  Forgot password?
+                </button>
+              }
+            </div>
+            <div class="relative">
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                [(ngModel)]="password"
+                name="password"
+                required
+                placeholder="••••••••"
+                class="w-full bg-[#060d0b] border border-white/12 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#34d399]"
+              />
+              <button
+                type="button"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors">
+                <i [class]="showPassword() ? 'ti ti-eye-off' : 'ti ti-eye'" class="text-base"></i>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="isSubmitting()"
+            class="w-full py-2.5 btn-primary disabled:opacity-50 text-white rounded-xl text-sm font-semibold">
+            {{ mode() === 'signup' ? 'Create Account' : 'Sign In' }}
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-3 my-5 text-[11px] text-[#647b74] uppercase tracking-wider font-mono">
+          <div class="h-[1px] flex-1 bg-white/10"></div>
+          <span>or</span>
+          <div class="h-[1px] flex-1 bg-white/10"></div>
+        </div>
+
+        <!-- OAuth & Guest Options -->
+        <div class="space-y-2.5">
+          <button
+            type="button"
+            (click)="signInWithGoogle()"
+            [disabled]="isSubmitting()"
+            class="w-full py-2.5 px-4 rounded-xl bg-white/6 hover:bg-white/12 border border-white/12 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50">
+            <i class="ti ti-brand-google text-base text-[#34d399]"></i>
+            <span>Continue with Google</span>
+          </button>
+
+          @if (!auth.isLoggedIn()) {
+            <button
+              type="button"
+              (click)="continueAsGuest()"
+              [disabled]="isSubmitting()"
+              class="w-full py-2.5 px-4 rounded-xl bg-transparent hover:bg-white/5 border border-white/8 text-[#9cb4ad] hover:text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50">
+              <i class="ti ti-player-play text-sm text-[#34d399]"></i>
+              <span>Continue as Guest</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </main>
+</div>

@@ -237,6 +237,11 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
+    const prefs = this.firestore.preferences?.();
+    if (prefs) {
+      this.autoAdvance.set(prefs.defaultAutoAdvance);
+    }
+
     this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(async (params) => {
       const v = params['v'];
       const list = params['list'];
@@ -312,6 +317,10 @@ export class Player implements OnInit, AfterViewInit, OnDestroy {
     try {
       await this.player.initPlayer('yt-player-target', videoId, true, startSeconds);
       this.isPlayerReady = true;
+      const defaultRate = this.firestore.preferences?.()?.defaultPlaybackRate;
+      if (defaultRate && defaultRate !== 1) {
+        this.player.setSpeed(defaultRate);
+      }
     } catch (e) {
       console.warn('Iframe player init error:', e);
     }

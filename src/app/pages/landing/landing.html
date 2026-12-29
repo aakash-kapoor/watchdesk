@@ -31,13 +31,13 @@
       <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
         @if (auth.isLoggedIn()) {
           @if (auth.currentUser()?.isAnonymous) {
-            <button
-              (click)="handleSignInWithGoogle()"
-              title="Sign in with Google to sync your guest progress"
+            <a
+              routerLink="/auth"
+              title="Sign in or create an account to sync your guest progress"
               class="text-xs sm:text-sm text-[#34d399] hover:text-white px-3 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/25 transition-colors hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap font-medium">
-              <i class="ti ti-brand-google text-sm"></i>
+              <i class="ti ti-cloud-upload text-sm"></i>
               <span>Sign in &amp; Sync</span>
-            </button>
+            </a>
           }
           <a routerLink="/dashboard" class="text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-lg bg-gradient-to-b from-[#23b587] to-[#178a66] hover:from-[#29c795] hover:to-[#1a9971] text-white font-semibold transition-all shadow-[0_1px_14px_rgba(29,158,117,0.4),inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center gap-1.5 whitespace-nowrap">
             <i class="ti ti-layout-dashboard text-sm"></i>
@@ -50,12 +50,12 @@
             <i class="ti ti-player-play text-xs"></i>
             <span>Guest Mode</span>
           </button>
-          <button
-            (click)="handleSignInWithGoogle()"
+          <a
+            routerLink="/auth"
             class="text-xs sm:text-sm font-semibold bg-gradient-to-b from-[#23b587] to-[#178a66] hover:from-[#29c795] hover:to-[#1a9971] text-white px-3.5 sm:px-4 py-2 rounded-lg transition-all flex items-center gap-1.5 sm:gap-2 shadow-[0_1px_18px_rgba(29,158,117,0.42),inset_0_1px_0_rgba(255,255,255,0.2)] whitespace-nowrap">
-            <i class="ti ti-brand-google text-sm"></i>
+            <i class="ti ti-login text-sm"></i>
             <span>Sign In</span>
-          </button>
+          </a>
         }
 
         <button
@@ -94,13 +94,13 @@
             <span>Continue in Guest Mode</span>
           </button>
         } @else if (auth.currentUser()?.isAnonymous) {
-          <button
-            type="button"
-            (click)="closeMobileMenu(); handleSignInWithGoogle()"
+          <a
+            routerLink="/auth"
+            (click)="closeMobileMenu()"
             class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[#34d399] hover:text-white hover:bg-emerald-500/15 transition-colors text-left font-medium">
-            <i class="ti ti-brand-google text-base"></i>
-            <span>Sign in with Google &amp; Sync</span>
-          </button>
+            <i class="ti ti-cloud-upload text-base"></i>
+            <span>Sign in &amp; Sync Account</span>
+          </a>
         }
       </div>
     }
