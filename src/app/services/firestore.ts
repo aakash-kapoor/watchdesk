@@ -37,6 +37,11 @@ export interface CourseProgress {
   progressPercent: number;
 }
 
+export interface UserPreferences {
+  defaultPlaybackRate: number;
+  defaultAutoAdvance: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -47,19 +52,32 @@ export class FirestoreService {
   private tasksUnsubscribe: (() => void) | null = null;
   private activeNotesVideoId: string | null = null;
   private activeTasksVideoId: string | null = null;
+  private loadedUid: string | null = null;
 
   // Signals for state
+  readonly isSyncing = signal<boolean>(false);
   readonly notes = signal<Note[]>([]);
   readonly tasks = signal<Task[]>([]);
   readonly bookmarks = signal<string[]>([]);
   readonly communityCourses = signal<Course[]>([]);
   readonly progressMap = signal<Record<string, CourseProgress>>({});
   readonly resumeMap = signal<Record<string, number>>({});
+  readonly preferences = signal<UserPreferences>({
+    defaultPlaybackRate: 1,
+    defaultAutoAdvance: true,
+  });
 
   constructor(private auth: AuthService) {
     effect(() => {
       const user = this.auth.currentUser();
-      untracked(() => this.loadUserState(user));
+      const nextUid = user?.uid || 'guest';
+      untracked(() => {
+        if (this.loadedUid === nextUid) {
+          return;
+        }
+        this.loadedUid = nextUid;
+        this.loadUserState(user);
+      });
     });
   }
 
@@ -130,12 +148,30 @@ export class FirestoreService {
     // Load cached resume timestamps
     this.resumeMap.set(this.readResumeMapFromStorage(uid));
 
+    // Load cached preferences
+    const cachedPrefs = localStorage.getItem(`watchdesk_prefs_${uid}`);
+    if (cachedPrefs) {
+      try {
+        const parsed = JSON.parse(cachedPrefs) as Partial<UserPreferences>;
+        this.preferences.set({
+          defaultPlaybackRate: typeof parsed.defaultPlaybackRate === 'number' ? parsed.defaultPlaybackRate : 1,
+          defaultAutoAdvance: typeof parsed.defaultAutoAdvance === 'boolean' ? parsed.defaultAutoAdvance : true,
+        });
+      } catch {
+        this.preferences.set({ defaultPlaybackRate: 1, defaultAutoAdvance: true });
+      }
+    } else {
+      this.preferences.set({ defaultPlaybackRate: 1, defaultAutoAdvance: true });
+    }
+
     if (this.canSyncUser(user)) {
       this.syncUserDataFromFirestore(uid, !user?.isAnonymous);
     }
   }
 
   private async syncUserDataFromFirestore(uid: string, allowGuestMigration = false) {
+    this.isSyncing.set(true);
+    try {
     try {
       const userDocRef = this.fs.doc(this.db, 'users', uid);
       const snap = await this.fs.getDoc(userDocRef);
@@ -144,6 +180,15 @@ export class FirestoreService {
         if (Array.isArray(data['bookmarks'])) {
           this.bookmarks.set(data['bookmarks']);
           localStorage.setItem(`watchdesk_bookmarks_${uid}`, JSON.stringify(data['bookmarks']));
+        }
+        if (data['preferences'] && typeof data['preferences'] === 'object') {
+          const prefs = data['preferences'] as Partial<UserPreferences>;
+          const normalized: UserPreferences = {
+            defaultPlaybackRate: typeof prefs.defaultPlaybackRate === 'number' ? prefs.defaultPlaybackRate : 1,
+            defaultAutoAdvance: typeof prefs.defaultAutoAdvance === 'boolean' ? prefs.defaultAutoAdvance : true,
+          };
+          this.preferences.set(normalized);
+          localStorage.setItem(`watchdesk_prefs_${uid}`, JSON.stringify(normalized));
         }
       }
     } catch (e) {
@@ -228,6 +273,11 @@ export class FirestoreService {
       }
       if (this.activeTasksVideoId) {
         this.getTasks(this.activeTasksVideoId);
+      }
+    }
+    } finally {
+      if (this.uid === uid) {
+        this.isSyncing.set(false);
       }
     }
   }
@@ -380,6 +430,27 @@ export class FirestoreService {
         }
       } catch {}
       localStorage.removeItem(key);
+    }
+
+    // 6. Migrate user playback preferences
+    const guestPrefsRaw = localStorage.getItem(`watchdesk_prefs_${guestUid}`);
+    if (guestPrefsRaw) {
+      try {
+        const guestPrefs = JSON.parse(guestPrefsRaw) as Partial<UserPreferences>;
+        if (!localStorage.getItem(`watchdesk_prefs_${targetUid}`)) {
+          await this.savePreferences({
+            defaultPlaybackRate:
+              typeof guestPrefs.defaultPlaybackRate === 'number'
+                ? guestPrefs.defaultPlaybackRate
+                : 1,
+            defaultAutoAdvance:
+              typeof guestPrefs.defaultAutoAdvance === 'boolean'
+                ? guestPrefs.defaultAutoAdvance
+                : true,
+          });
+        }
+      } catch {}
+      localStorage.removeItem(`watchdesk_prefs_${guestUid}`);
     }
   }
 
@@ -730,6 +801,34 @@ export class FirestoreService {
         });
       }
     }
+  }
+
+  async savePreferences(prefs: UserPreferences) {
+    this.preferences.set(prefs);
+    localStorage.setItem(`watchdesk_prefs_${this.uid}`, JSON.stringify(prefs));
+
+    if (this.canSyncUser(this.auth.currentUser())) {
+      try {
+        const userDocRef = this.fs.doc(this.db, 'users', this.uid);
+        await this.fs.setDoc(userDocRef, { preferences: prefs }, { merge: true });
+      } catch (e) {
+        console.warn('Failed to save preferences to Firestore:', e);
+      }
+    }
+  }
+
+  getTotalSavedNotesCount(): number {
+    const prefix = `watchdesk_notes_${this.uid}_`;
+    let total = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(prefix)) continue;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(parsed)) total += parsed.length;
+      } catch {}
+    }
+    return Math.max(total, this.notes().length);
   }
 
   getCommunityCourses() {

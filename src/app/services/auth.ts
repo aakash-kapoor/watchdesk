@@ -4,6 +4,10 @@ import {
   getAuth,
   signInWithPopup,
   signInAnonymously,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile,
   GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
@@ -16,6 +20,10 @@ export const FIREBASE_AUTH_API = new InjectionToken('FIREBASE_AUTH_API', {
     getAuth,
     signInWithPopup,
     signInAnonymously,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    sendPasswordResetEmail,
+    updateProfile,
     GoogleAuthProvider,
     signOut,
     onAuthStateChanged,
@@ -94,9 +102,7 @@ export class AuthService {
     return uid;
   }
 
-  async loginWithGoogle(options: { navigate?: boolean; returnUrl?: string } = {}) {
-    const { navigate = true, returnUrl } = options;
-
+  private captureGuestUidForMigration() {
     const prevUser = this.currentUser();
     let prevGuestUid = prevUser?.isAnonymous ? prevUser.uid : null;
     if (!prevGuestUid) {
@@ -108,6 +114,11 @@ export class AuthService {
       }
     }
     this.pendingGuestMigrationUid = prevGuestUid;
+  }
+
+  async loginWithGoogle(options: { navigate?: boolean; returnUrl?: string } = {}) {
+    const { navigate = true, returnUrl } = options;
+    this.captureGuestUidForMigration();
 
     try {
       const result = await this.fbAuth.signInWithPopup(this.auth, this.provider);
@@ -122,6 +133,116 @@ export class AuthService {
       this.pendingGuestMigrationUid = null;
       console.error('Login error:', error);
       throw error;
+    }
+  }
+
+  async loginWithEmail(
+    email: string,
+    password: string,
+    options: { navigate?: boolean; returnUrl?: string } = {}
+  ) {
+    const { navigate = true, returnUrl } = options;
+    this.captureGuestUidForMigration();
+
+    try {
+      const result = await this.fbAuth.signInWithEmailAndPassword(this.auth, email.trim(), password);
+      localStorage.removeItem('watchdesk_guest_user');
+      this.currentUser.set(result.user);
+      this.isLoggedIn.set(true);
+      if (navigate) {
+        this.navigateAfterLogin(returnUrl);
+      }
+      return result.user;
+    } catch (error) {
+      this.pendingGuestMigrationUid = null;
+      console.error('Email login error:', error);
+      throw error;
+    }
+  }
+
+  async signUpWithEmail(
+    displayName: string,
+    email: string,
+    password: string,
+    options: { navigate?: boolean; returnUrl?: string } = {}
+  ) {
+    const { navigate = true, returnUrl } = options;
+    this.captureGuestUidForMigration();
+
+    try {
+      const result = await this.fbAuth.createUserWithEmailAndPassword(
+        this.auth,
+        email.trim(),
+        password
+      );
+      const cleanName = displayName.trim();
+      if (cleanName && this.fbAuth.updateProfile) {
+        await this.fbAuth.updateProfile(result.user, { displayName: cleanName });
+      }
+      localStorage.removeItem('watchdesk_guest_user');
+      this.currentUser.set(
+        cleanName ? ({ ...result.user, displayName: cleanName } as User) : result.user
+      );
+      this.isLoggedIn.set(true);
+      if (navigate) {
+        this.navigateAfterLogin(returnUrl);
+      }
+      return result.user;
+    } catch (error) {
+      this.pendingGuestMigrationUid = null;
+      console.error('Sign up error:', error);
+      throw error;
+    }
+  }
+
+  async sendPasswordReset(email: string) {
+    await this.fbAuth.sendPasswordResetEmail(this.auth, email.trim());
+  }
+
+  async updateUserDisplayName(displayName: string) {
+    const clean = displayName.trim();
+    if (!clean) return;
+    const user = this.currentUser();
+    if (!user) return;
+
+    if (user.uid.startsWith('guest_')) {
+      const updatedGuest: GuestUser = {
+        uid: user.uid,
+        displayName: clean,
+        email: user.email || 'guest@watchdesk.local',
+        photoURL: user.photoURL || '',
+        isAnonymous: true,
+      };
+      localStorage.setItem('watchdesk_guest_user', JSON.stringify(updatedGuest));
+      this.currentUser.set(updatedGuest);
+      return;
+    }
+
+    if (this.fbAuth.updateProfile) {
+      await this.fbAuth.updateProfile(user as User, { displayName: clean });
+      this.currentUser.set({ ...user, displayName: clean } as User);
+    }
+  }
+
+  getAuthErrorMessage(error: unknown): string {
+    const code = (error as { code?: string })?.code || '';
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return 'Invalid email or password. Please check your credentials and try again.';
+      case 'auth/email-already-in-use':
+        return 'An account with this email already exists. Try signing in instead.';
+      case 'auth/weak-password':
+        return 'Password should be at least 6 characters long.';
+      case 'auth/invalid-email':
+        return 'Please enter a valid email address.';
+      case 'auth/too-many-requests':
+        return 'Too many attempts. Please wait a moment and try again.';
+      case 'auth/popup-closed-by-user':
+        return 'Google sign-in popup was closed before completing.';
+      default:
+        return (error as { message?: string })?.message || 'Authentication failed. Please try again.';
     }
   }
 

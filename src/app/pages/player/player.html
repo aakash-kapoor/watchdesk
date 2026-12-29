@@ -89,9 +89,12 @@
           </button>
         }
 
-        <div class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center shadow-sm">
+        <a
+          routerLink="/profile"
+          title="Profile & Settings"
+          class="w-7 h-7 rounded-full bg-[#E1F5EE] text-[#0F6E56] font-semibold text-xs flex items-center justify-center shadow-sm hover:ring-2 hover:ring-[#34d399] transition-all">
           {{ getUserInitials() }}
-        </div>
+        </a>
 
         <button
           (click)="logout()"
@@ -223,7 +226,7 @@
           <!-- YouTube IFrame container -->
           <div id="yt-player-target" class="w-full h-full"></div>
 
-          @if (!isAudited()) {
+          @if (!isAudited() && !firestore.isSyncing()) {
             <div class="absolute inset-0 bg-[#040807]/95 flex flex-col items-center justify-center p-4 text-center">
               <i class="ti ti-lock text-2xl text-[#34d399] mb-2"></i>
               <p class="text-xs text-[#9cb4ad]">Audit this course to unlock video playback.</p>
@@ -238,7 +241,7 @@
         </div>
 
         <!-- Centered Audit Course Modal Popup (when course is not yet audited) -->
-        @if (!isAudited()) {
+        @if (!isAudited() && !firestore.isSyncing()) {
           <div
             class="fixed inset-0 z-50 bg-[#040807]/80 backdrop-blur-md flex items-center justify-center p-4"
             role="dialog"
